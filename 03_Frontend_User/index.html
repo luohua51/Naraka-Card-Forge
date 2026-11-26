@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>赛事纪念卡登录</title>
-    <!-- 改为本地引入 -->
     <script src="/js/supabase.js"></script>
     <style>
         body { background: #121212; color: #fff; font-family: "Microsoft YaHei", sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
@@ -28,7 +27,9 @@
     <script>
         const supabaseUrl = 'https://rgeavwuulxfmjtszpedh.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
-        const supabase = supabasejs.createClient(supabaseUrl, supabaseKey);
+        
+        // 【重要修复】改名为 supabaseClient，并且使用 supabase.createClient（库自带全局变量叫supabase）
+        const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
         async function login() {
             const phone = document.getElementById('phone').value.trim();
@@ -39,7 +40,7 @@
             btn.innerText = "验证中..."; btn.disabled = true;
 
             try {
-                const { data, error } = await supabase
+                const { data, error } = await supabaseClient
                     .from('players')
                     .select('*')
                     .eq('phone', phone)

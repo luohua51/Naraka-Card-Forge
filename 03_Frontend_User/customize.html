@@ -174,7 +174,9 @@
 <script>
     const supabaseUrl = 'https://rgeavwuulxfmjtszpedh.supabase.co';
     const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
-    const supabase = supabasejs.createClient(supabaseUrl, supabaseKey);
+    
+    // 【重要修复】改名为 supabaseClient
+    const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
     const dataConfig = {
         'rank':   { label: '最高段位 / RANK', inputId: 'val-rank',   chkId: 'chk-rank' },
@@ -297,10 +299,10 @@
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 const fileName = `card_${currentUser.player_id}_${Date.now()}.png`;
 
-                const { error: uploadError } = await supabase.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
+                const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
                 if (uploadError) throw uploadError;
 
-                const { data: publicUrlData } = supabase.storage.from('card-images').getPublicUrl(fileName);
+                const { data: publicUrlData } = supabaseClient.storage.from('card-images').getPublicUrl(fileName);
                 imageUrl = publicUrlData.publicUrl;
 
             } catch (err) {
@@ -321,7 +323,7 @@
         };
         if(imageUrl) updateData.image_url = imageUrl;
 
-        const { error } = await supabase.from('players').update(updateData).eq('phone', currentUser.phone);
+        const { error } = await supabaseClient.from('players').update(updateData).eq('phone', currentUser.phone);
 
         if (error) {
             alert("保存到数据库失败");
