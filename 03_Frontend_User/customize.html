@@ -32,12 +32,13 @@
         .data-row-input input[type="text"] { flex: 1; padding: 8px; font-size: 13px; margin: 0; }
         .data-row-input input[type="text"]:disabled { background: #222; color: #555; cursor: not-allowed; border-color: #333; }
         
+        /* PC端按钮组 */
         .btn-group { display: flex; gap: 10px; margin-top: 25px; }
         .btn-draft { flex: 1; padding: 15px; background: #444; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; }
         .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
         .btn-submit:disabled { background: #661111; cursor: not-allowed; }
         
-        /* ================= 右侧预览区 (3D翻转容器) ================= */
+        /* ================= 右侧预览区 ================= */
         .preview-wrapper { 
             flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
             animation: fadeIn 0.8s ease-in-out;
@@ -75,11 +76,9 @@
             background: #000;
         }
 
-        .card-back {
-            transform: rotateY(180deg);
-        }
+        .card-back { transform: rotateY(180deg); }
 
-        /* ================= 正面排版 (已修复变糊问题) ================= */
+        /* ================= 正面排版 ================= */
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
@@ -87,8 +86,6 @@
         #logo-img { z-index: 4; position: absolute; top: 20px; left: 25px; width: 100px; height: auto; }
         
         .text-layer { z-index: 5; position: absolute; left: 25px; bottom: 30px; width: 300px; }
-        
-        /* 去除了造成 bug 的阴影，降低了字重，增加了间距 */
         .tag { font-size: 11px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 1px; margin-bottom: 3px; }
         .nickname { font-size: 28px; font-weight: bold; font-style: normal; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 1px; }
         .uid { font-size: 12px; color: #fff; font-weight: normal; margin-bottom: 20px; letter-spacing: 0.5px; }
@@ -134,7 +131,6 @@
 </div>
 
 <div class="container" id="main-container" style="display: none;">
-    <!-- 左侧控制台 -->
     <div class="controls" id="control-panel">
         <h3>定制你的专属卡片</h3>
         
@@ -215,15 +211,18 @@
                 <input type="text" id="val-date" maxlength="10" placeholder="如: 2023/08" oninput="updatePreview()" disabled>
             </div>
         </div>
+        
+        <div class="btn-group" id="action-buttons" style="display: none;">
+            <button class="btn-draft" onclick="submitData(true)" id="btnDraft">暂存草稿</button>
+            <button class="btn-submit" onclick="submitData(false)" id="btnSubmit">确认终版</button>
+        </div>
     </div>
 
-    <!-- 右侧预览区 -->
     <div class="preview-wrapper" id="preview-panel">
         <div class="flip-hint">👆 点击卡片可以翻面查看背面哦</div>
         
         <div class="flip-container" id="card-flip" onclick="toggleFlip()">
             <div class="flip-inner">
-                <!-- 正面 -->
                 <div class="card-face card-front" id="card-dom">
                     <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
                     <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
@@ -247,19 +246,12 @@
                     </div>
                 </div>
 
-                <!-- 背面 -->
                 <div class="card-face card-back" id="back-panel">
                     <img src="/assets/bg2.webp" class="layer" crossorigin="anonymous">
                 </div>
             </div>
         </div>
     </div>
-</div>
-
-<!-- 移动端底部按钮 -->
-<div class="btn-group" id="action-buttons" style="display: none;">
-    <button class="btn-draft" onclick="submitData(true)" id="btnDraft">暂存草稿</button>
-    <button class="btn-submit" onclick="submitData(false)" id="btnSubmit">确认终版</button>
 </div>
 
 <script>
@@ -428,13 +420,30 @@
         document.getElementById('btnSubmit').disabled = false;
         document.getElementById('btnDraft').disabled = false;
         
-        // 恢复预览用的轻量图
         const heroFile = document.getElementById('input-hero').value;
         document.getElementById('bg-img').src = '/assets/bg.webp';
         document.getElementById('hero-img').src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
         document.getElementById('mask-img').src = '/assets/mark.webp';
         document.getElementById('logo-img').src = '/assets/logo.webp';
         document.getElementById('back-panel').querySelector('img').src = '/assets/bg2.webp';
+    }
+
+    // 将网络图片转换为 Base64 字符串，彻底规避跨域画布污染
+    async function getBase64Image(url) {
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`加载失败: ${url}`);
+            const blob = await response.blob();
+            return await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        } catch (e) {
+            console.warn(e);
+            return null; 
+        }
     }
 
     async function submitData(isDraft) {
@@ -462,7 +471,7 @@
         const btn = document.getElementById('btnSubmit');
         
         if (!isDraft) {
-            btn.innerText = "正在生成印刷级高清图(约3秒)..."; 
+            btn.innerText = "正在生成高清图..."; 
             btn.disabled = true;
             document.getElementById('btnDraft').disabled = true;
 
@@ -475,44 +484,49 @@
                 await new Promise(r => setTimeout(r, 900)); 
                 document.getElementById('back-panel').style.display = 'none';
 
-                // 偷梁换柱：换成高清图
+                // ==========================================
+                // 核心：获取 print 里的高清图，转成 Base64
+                // ==========================================
                 const heroFile = document.getElementById('input-hero').value; 
                 const printHeroFile = heroFile.replace('.webp', '.png'); 
                 
-                const bgImg = document.getElementById('bg-img');
-                const heroImg = document.getElementById('hero-img');
-                const maskImg = document.getElementById('mask-img');
-                const logoImg = document.getElementById('logo-img');
-
-                bgImg.src = '/assets_print/bg_300dpi.png';
-                heroImg.src = `/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`;
-                maskImg.src = '/assets/mark.webp'; 
-                logoImg.src = '/assets/logo.webp'; 
-
-                await Promise.all([
-                    bgImg.decode().catch(() => {}),
-                    heroImg.decode().catch(() => {}),
-                    maskImg.decode().catch(() => {}),
-                    logoImg.decode().catch(() => {})
+                // 并发拉取四张图
+                const [baseBg, baseHero, baseMask, baseLogo] = await Promise.all([
+                    getBase64Image('/assets_print/bg_300dpi.png'),
+                    getBase64Image(`/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`),
+                    getBase64Image('/assets/mark.webp'), // 遮罩继续用webp
+                    getBase64Image('/assets/logo.webp')  // logo继续用webp
                 ]);
 
+                // 如果拉了 Base64，就换上去
+                if (baseBg) document.getElementById('bg-img').src = baseBg;
+                if (baseHero) document.getElementById('hero-img').src = baseHero;
+                if (baseMask) document.getElementById('mask-img').src = baseMask;
+                if (baseLogo) document.getElementById('logo-img').src = baseLogo;
+
+                // 等 DOM 重新渲染一下 (Base64 是本地数据，秒加载)
+                await new Promise(r => setTimeout(r, 300));
+
                 const area = document.getElementById('card-dom');
-                
-                // 临时去掉圆角防止白边
                 const originalRadius = area.style.borderRadius;
                 area.style.borderRadius = '0';
 
+                // 截图
                 const canvas = await html2canvas(area, { 
                     scale: 3, 
                     useCORS: true, 
                     allowTaint: false,
-                    backgroundColor: '#000000' // 强制黑底防止透明
+                    backgroundColor: '#000000'
                 });
 
                 area.style.borderRadius = originalRadius;
 
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-                const fileName = `card_${currentUser.player_id}_${Date.now()}.png`;
+                if (!blob) throw new Error("Canvas 生成 Blob 失败");
+
+                // 文件名兜底，防止 undefined
+                const safePlayerId = currentUser.player_id || currentUser.phone || 'player'; 
+                const fileName = `card_${safePlayerId}_${Date.now()}.png`;
 
                 const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
                 if (uploadError) throw uploadError;
@@ -522,7 +536,7 @@
 
             } catch (err) {
                 console.error("截图或上传报错:", err);
-                alert("生成/上传图片失败，请重试");
+                alert("生成图片失败: " + (err.message || "请重试"));
                 restoreUI();
                 return;
             }
