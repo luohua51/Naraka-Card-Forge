@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>赛事卡片 - 管理后台</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/js/supabase.js"></script>
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; margin: 0; padding: 20px; }
         #login-box { width: 300px; background: #222; padding: 30px; border-radius: 8px; margin: 100px auto; text-align: center; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
@@ -88,7 +88,6 @@
 
                 let actionHtml = '<div class="btn-group-vertical">';
                 if (p.status > 0 && p.image_url) {
-                    // 直接打开 Supabase Storage 里的图片链接
                     actionHtml += `<a href="${p.image_url}" target="_blank" class="download-btn">查看高清图</a>`;
                 }
                 if (p.status === 1) {

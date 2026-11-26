@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的纪念卡进度</title>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/js/supabase.js"></script>
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; justify-content: center; padding: 50px 20px; margin: 0; }
         .status-card { background: #222; border: 1px solid #333; padding: 30px; border-radius: 12px; width: 100%; max-width: 500px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
@@ -38,7 +38,6 @@
         const currentUser = JSON.parse(localStorage.getItem('user'));
         if (!currentUser) { window.location.href = '/index.html'; }
 
-        // 实时拉取最新数据
         async function fetchStatus() {
             const { data, error } = await supabase.from('players').select('*').eq('phone', currentUser.phone).single();
             if (error || !data) return;
