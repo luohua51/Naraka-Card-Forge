@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛事纪念卡登录</title>
+    <!-- 引入 Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { background: #121212; color: #fff; font-family: "Microsoft YaHei", sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-box { background: #222; padding: 40px 30px; border-radius: 12px; width: 300px; text-align: center; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        h2 { color: #ff3333; font-style: italic; letter-spacing: 2px; margin-top: 0; margin-bottom: 30px;}
+        input { width: 100%; padding: 12px; margin: 10px 0; background: #333; border: 1px solid #444; color: #fff; box-sizing: border-box; border-radius: 6px; outline: none; font-size: 14px; }
+        input:focus { border-color: #ff3333; }
+        button { width: 100%; padding: 12px; background: #ff3333; color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; transition: background 0.2s; }
+        button:hover { background: #cc0000; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>登录系统</h2>
+        <input type="text" id="phone" placeholder="请输入报名手机号">
+        <input type="text" id="playerId" placeholder="请输入参赛ID">
+        <button onclick="login()" id="loginBtn">进入系统</button>
+    </div>
+
+    <script>
+        // 填入你的 Supabase 信息
+        const supabaseUrl = 'https://rgeavwuulxfmjtszpedh.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
+        const supabase = supabasejs.createClient(supabaseUrl, supabaseKey);
+
+        async function login() {
+            const phone = document.getElementById('phone').value.trim();
+            const playerId = document.getElementById('playerId').value.trim();
+            const btn = document.getElementById('loginBtn');
+            
+            if(!phone || !playerId) return alert("请填完整手机号和参赛ID");
+            btn.innerText = "验证中..."; btn.disabled = true;
+
+            // 查询 Supabase
+            const { data, error } = await supabase
+                .from('players')
+                .select('*')
+                .eq('phone', phone)
+                .eq('player_id', playerId)
+                .single();
+
+            btn.innerText = "进入系统"; btn.disabled = false;
+
+            if (error || !data) {
+                alert("核对失败，请检查手机号与参赛ID");
+            } else {
+                localStorage.setItem('user', JSON.stringify(data));
+                // 如果状态大于0，说明已经确认过了，直接看状态页
+                if(data.status > 0) {
+                    window.location.href = '/status.html';
+                } else {
+                    window.location.href = '/customize.html';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

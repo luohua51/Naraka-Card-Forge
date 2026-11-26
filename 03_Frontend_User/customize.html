@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定制我的赛事纪念卡</title>
+    <!-- 引入 Supabase 和 截图库 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* 样式部分保持你之前完全一样的即可，这里为了节省篇幅，我写在下面合并了 */
+        body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
+        .container { display: flex; gap: 60px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
+        .controls { width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); margin: 0 auto; border: 1px solid #333; }
+        .controls h3 { margin-top: 0; color: #ff3333; font-style: italic; letter-spacing: 1px;}
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; color: #aaa; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; background: #333; border: 1px solid #444; color: white; border-radius: 4px; outline: none; box-sizing: border-box; font-size: 14px; transition: border 0.2s; }
+        .form-group input:focus, .form-group select:focus { border-color: #ff3333; }
+        .query-link { color: #4da6ff; text-decoration: none; font-size: 12px; background: rgba(77, 166, 255, 0.1); padding: 2px 6px; border-radius: 4px; }
+        .data-section { background: #1a1a1a; padding: 15px; border-radius: 6px; margin-top: 25px; border: 1px solid #333; }
+        .data-section-title { font-size: 14px; color: #ff3333; font-weight: bold; margin-bottom: 15px; font-style: italic; }
+        .data-row-input { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .data-row-input input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: #ff3333; }
+        .data-row-input label { width: 70px; font-size: 13px; color: #ccc; margin: 0; cursor: pointer; }
+        .data-row-input input[type="text"] { flex: 1; padding: 8px; font-size: 13px; margin: 0; }
+        .data-row-input input[type="text"]:disabled { background: #222; color: #555; cursor: not-allowed; border-color: #333; }
+        .btn-group { display: flex; gap: 10px; margin-top: 25px; }
+        .btn-draft { flex: 1; padding: 15px; background: #444; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.2s; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
+        .preview-container { flex: 1; min-width: 650px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        .preview-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.8); border-radius: 12px; transform: scale(0.65); transform-origin: top left; margin-right: -448px; margin-bottom: -282px; }
+        .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        #bg-img { z-index: 1; }
+        #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; }
+        #mask-img { z-index: 3; }
+        #logo-img { z-index: 4; position: absolute; top: 40px; left: 50px; width: 200px; height: auto; }
+        .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
+        .tag { font-size: 22px; color: #ff3333; font-weight: 900; font-style: italic; letter-spacing: 2px; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        .nickname { font-size: 56px; font-weight: 900; font-style: normal; text-shadow: 3px 3px 6px rgba(0,0,0,0.9); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+        .uid { font-size: 24px; color: #fff; font-weight: 600; margin-bottom: 40px; text-shadow: 2px 2px 4px rgba(0,0,0,0.9); letter-spacing: 1px; }
+        .data-display-row { display: flex; gap: 40px; }
+        .data-item { display: none; min-width: 180px; }
+        .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
+        .data-item .value { font-size: 32px; font-weight: 900; font-style: normal; text-shadow: 2px 2px 5px rgba(0,0,0,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .back-preview-wrapper { position: relative; width: 100%; max-width: 832px; margin-top: -40px;}
+        .back-label { font-size: 14px; color: #888; margin-bottom: 10px; font-style: italic; }
+        .back-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; border-radius: 12px; transform: scale(0.65); transform-origin: top left; margin-bottom: -282px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        @media (max-width: 1100px) { .container { flex-direction: column; align-items: center; gap: 20px;} .preview-container { min-width: 100%; align-items: flex-start; overflow-x: hidden; } .back-preview-wrapper { margin-top: -100px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 左侧表单 -->
+    <div class="controls" id="control-panel">
+        <h3>定制你的专属卡片</h3>
+        
+        <div class="form-group">
+            <label>选择英雄</label>
+            <select id="input-hero" onchange="updatePreview()">
+                <option value="崔三娘.webp">崔三娘</option>
+                <option value="甘璇.webp">甘璇</option>
+                <option value="顾清寒.webp">顾清寒</option>
+                <option value="哈迪.webp">哈迪</option>
+                <option value="胡桃.webp">胡桃</option>
+                <option value="胡为.webp">胡为</option>
+                <option value="季沧海.webp">季沧海</option>
+                <option value="季莹莹.webp">季莹莹</option>
+                <option value="迦南.webp">迦南</option>
+                <option value="蓝梦.webp">蓝梦</option>
+                <option value="李寻欢.webp">李寻欢</option>
+                <option value="刘炼.webp">刘炼</option>
+                <option value="南宫锦.webp">南宫锦</option>
+                <option value="宁红夜.webp">宁红夜</option>
+                <option value="沈妙.webp">沈妙</option>
+                <option value="特木尔.webp">特木尔</option>
+                <option value="天海.webp">天海</option>
+                <option value="万钧.webp">万钧</option>
+                <option value="魏轻.webp">魏轻</option>
+                <option value="巫真.webp">巫真</option>
+                <option value="无尘.webp">无尘</option>
+                <option value="武田信忠.webp">武田信忠</option>
+                <option value="席拉.webp">席拉</option>
+                <option value="妖刀姬.webp">妖刀姬</option>
+                <option value="叶修.webp">叶修</option>
+                <option value="殷紫萍.webp">殷紫萍</option>
+                <option value="玉玲珑.webp">玉玲珑</option>
+                <option value="岳山.webp">岳山</option>
+                <option value="云庆.webp">云庆</option>
+                <option value="张起灵.webp">张起灵</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>游戏昵称</label>
+            <input type="text" id="input-nickname" maxlength="10" placeholder="输入昵称" oninput="updatePreview()">
+        </div>
+
+        <div class="form-group">
+            <label>
+                游戏 UID 
+                <a href="https://act.ds.163.com/0154653d6ce54d10/?wvFullScreen=true&wvStatusBarStyle=white&utm_source=d90shop" target="_blank" class="query-link">去官网查询 ↗</a>
+            </label>
+            <input type="text" id="input-uid" maxlength="20" placeholder="输入UID" oninput="updatePreview()">
+        </div>
+
+        <div class="data-section">
+            <div class="data-section-title">展示数据 (最多选 2 项)</div>
+            
+            <div class="data-row-input">
+                <input type="checkbox" id="chk-rank" class="data-chk" onchange="handleCheckboxChange('rank')">
+                <label for="chk-rank">最高段位</label>
+                <input type="text" id="val-rank" maxlength="6" placeholder="如: 无间泰斗" oninput="updatePreview()" disabled>
+            </div>
+            
+            <div class="data-row-input">
+                <input type="checkbox" id="chk-kills" class="data-chk" onchange="handleCheckboxChange('kills')">
+                <label for="chk-kills">最高击杀</label>
+                <input type="text" id="val-kills" maxlength="6" placeholder="如: 24" oninput="updatePreview()" disabled>
+            </div>
+
+            <div class="data-row-input">
+                <input type="checkbox" id="chk-damage" class="data-chk" onchange="handleCheckboxChange('damage')">
+                <label for="chk-damage">最高伤害</label>
+                <input type="text" id="val-damage" maxlength="7" placeholder="如: 56425" oninput="updatePreview()" disabled>
+            </div>
+
+            <div class="data-row-input">
+                <input type="checkbox" id="chk-time" class="data-chk" onchange="handleCheckboxChange('time')">
+                <label for="chk-time">游戏时长</label>
+                <input type="text" id="val-time" maxlength="10" placeholder="如: 2391小时" oninput="updatePreview()" disabled>
+            </div>
+
+            <div class="data-row-input">
+                <input type="checkbox" id="chk-date" class="data-chk" onchange="handleCheckboxChange('date')">
+                <label for="chk-date">注册时间</label>
+                <input type="text" id="val-date" maxlength="10" placeholder="如: 2023/08" oninput="updatePreview()" disabled>
+            </div>
+        </div>
+        
+        <div class="btn-group">
+            <button class="btn-draft" onclick="submitData(true)" id="btnDraft">暂存草稿</button>
+            <button class="btn-submit" onclick="submitData(false)" id="btnSubmit">确认终版</button>
+        </div>
+    </div>
+
+    <!-- 右侧预览 -->
+    <div class="preview-container" id="preview-panel">
+        <div class="preview-area" id="card-dom">
+            <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
+            <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
+            <img src="/assets/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
+            <img src="/assets/logo.webp" id="logo-img" crossorigin="anonymous">
+
+            <div class="text-layer">
+                <div class="tag">选手 / PLAYER</div>
+                <div class="nickname" id="show-nickname">未填写</div>
+                <div class="uid" id="show-uid">UID: 未填写</div>
+                
+                <div class="data-display-row">
+                    <div class="data-item" id="preview-data-1">
+                        <div class="label" id="label-1">LABEL</div>
+                        <div class="value" id="value-1">------</div>
+                    </div>
+                    <div class="data-item" id="preview-data-2">
+                        <div class="label" id="label-2">LABEL</div>
+                        <div class="value" id="value-2">------</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="back-preview-wrapper" id="back-panel">
+            <div class="back-label">卡片背面 (统一设计)</div>
+            <div class="back-area">
+                <img src="/assets/bg2.webp" class="layer" crossorigin="anonymous">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const supabaseUrl = 'https://rgeavwuulxfmjtszpedh.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
+    const supabase = supabasejs.createClient(supabaseUrl, supabaseKey);
+
+    const dataConfig = {
+        'rank':   { label: '最高段位 / RANK', inputId: 'val-rank',   chkId: 'chk-rank' },
+        'kills':  { label: '最高击杀 / KILLS', inputId: 'val-kills',  chkId: 'chk-kills' },
+        'damage': { label: '最高伤害 / DAMAGE', inputId: 'val-damage', chkId: 'chk-damage' },
+        'time':   { label: '游戏时长 / TIME', inputId: 'val-time',   chkId: 'chk-time' },
+        'date':   { label: '注册时间 / REG.DATE', inputId: 'val-date',   chkId: 'chk-date' }
+    };
+
+    window.onload = function() {
+        const currentUser = JSON.parse(localStorage.getItem('user'));
+        if (!currentUser) { window.location.href = '/index.html'; return; }
+        if (currentUser.status > 0) { alert("已锁定，不能修改"); window.location.href = '/status.html'; return; }
+
+        // 回填数据
+        if (currentUser.nickname) document.getElementById('input-nickname').value = currentUser.nickname;
+        if (currentUser.game_uid) document.getElementById('input-uid').value = currentUser.game_uid;
+        if (currentUser.hero) document.getElementById('input-hero').value = currentUser.hero;
+        
+        if (currentUser.data_type1) {
+            for(let key in dataConfig) {
+                if(dataConfig[key].label === currentUser.data_type1) {
+                    document.getElementById(dataConfig[key].chkId).checked = true;
+                    document.getElementById(dataConfig[key].inputId).disabled = false;
+                    document.getElementById(dataConfig[key].inputId).value = currentUser.data_val1;
+                }
+            }
+        }
+        if (currentUser.data_type2) {
+            for(let key in dataConfig) {
+                if(dataConfig[key].label === currentUser.data_type2) {
+                    document.getElementById(dataConfig[key].chkId).checked = true;
+                    document.getElementById(dataConfig[key].inputId).disabled = false;
+                    document.getElementById(dataConfig[key].inputId).value = currentUser.data_val2;
+                }
+            }
+        }
+        updatePreview();
+    };
+
+    function handleCheckboxChange(type) {
+        const checkedBoxes = document.querySelectorAll('.data-chk:checked');
+        if (checkedBoxes.length > 2) {
+            document.getElementById(dataConfig[type].chkId).checked = false;
+            alert("最多只能选择 2 项展示数据哦！"); return;
+        }
+        for (const key in dataConfig) {
+            const chk = document.getElementById(dataConfig[key].chkId);
+            const input = document.getElementById(dataConfig[key].inputId);
+            input.disabled = !chk.checked; 
+            if (!chk.checked) input.value = ""; 
+        }
+        updatePreview();
+    }
+
+    function updatePreview() {
+        document.getElementById('show-nickname').innerText = document.getElementById('input-nickname').value || "未填写";
+        document.getElementById('show-uid').innerText = "UID: " + (document.getElementById('input-uid').value || "未填写");
+
+        const heroFile = document.getElementById('input-hero').value;
+        document.getElementById('hero-img').src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
+
+        const checkedBoxes = document.querySelectorAll('.data-chk:checked');
+        const previewSlots = [
+            { box: document.getElementById('preview-data-1'), label: document.getElementById('label-1'), value: document.getElementById('value-1') },
+            { box: document.getElementById('preview-data-2'), label: document.getElementById('label-2'), value: document.getElementById('value-2') }
+        ];
+
+        previewSlots.forEach(slot => slot.box.style.display = 'none');
+
+        checkedBoxes.forEach((chk, index) => {
+            if (index > 1) return;
+            const type = chk.id.replace('chk-', '');
+            const config = dataConfig[type];
+            const inputValue = document.getElementById(config.inputId).value || "------";
+            const slot = previewSlots[index];
+            slot.label.innerText = config.label;
+            slot.value.innerText = inputValue;
+            slot.box.style.display = 'block'; 
+        });
+    }
+
+    async function submitData(isDraft) {
+        if(!isDraft && !confirm("注意：提交后不可再修改，确认提交吗？")) return;
+
+        const nickname = document.getElementById('input-nickname').value;
+        const game_uid = document.getElementById('input-uid').value;
+        const hero = document.getElementById('input-hero').value;
+        
+        if(!nickname || !game_uid) return alert("请填写完整昵称和UID");
+
+        const checkedBoxes = document.querySelectorAll('.data-chk:checked');
+        let data1 = null, data2 = null;
+        
+        checkedBoxes.forEach((chk, index) => {
+            const type = chk.id.replace('chk-', '');
+            const config = dataConfig[type];
+            const val = document.getElementById(config.inputId).value;
+            if (index === 0) data1 = { type: config.label, val: val };
+            if (index === 1) data2 = { type: config.label, val: val };
+        });
+
+        const currentUser = JSON.parse(localStorage.getItem('user'));
+        let imageUrl = null;
+
+        // 开始截图
+        if (!isDraft) {
+            const btn = document.getElementById('btnSubmit');
+            btn.innerText = "正在生成高清图..."; btn.disabled = true;
+
+            try {
+                // 隐藏两边多余的元素
+                document.getElementById('control-panel').style.display = 'none';
+                document.getElementById('back-panel').style.display = 'none';
+                
+                // 恢复 1:1 尺寸
+                const area = document.getElementById('card-dom');
+                area.style.transform = 'scale(1)';
+                area.style.margin = '0';
+                area.style.boxShadow = 'none';
+                area.style.borderRadius = '0';
+
+                // html2canvas 截图
+                const canvas = await html2canvas(area, { scale: 3, useCORS: true, allowTaint: false });
+                
+                // 转成 Blob
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                const fileName = `card_${currentUser.player_id}_${Date.now()}.png`;
+
+                // 上传到 Supabase Storage
+                const { error: uploadError } = await supabase.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
+                if (uploadError) throw uploadError;
+
+                // 获取公开链接
+                const { data: publicUrlData } = supabase.storage.from('card-images').getPublicUrl(fileName);
+                imageUrl = publicUrlData.publicUrl;
+
+            } catch (err) {
+                console.error(err);
+                alert("生成图片失败，请检查控制台报错");
+                btn.innerText = "确认终版"; btn.disabled = false;
+                // 恢复显示
+                document.getElementById('control-panel').style.display = 'block';
+                document.getElementById('back-panel').style.display = 'block';
+                return;
+            }
+        }
+
+        // 准备更新数据
+        const updateData = {
+            nickname, hero, game_uid,
+            data_type1: data1?.type || null, data_val1: data1?.val || null,
+            data_type2: data2?.type || null, data_val2: data2?.val || null,
+            status: isDraft ? 0 : 1 
+        };
+        if(imageUrl) updateData.image_url = imageUrl;
+
+        // 提交数据库
+        const { error } = await supabase.from('players').update(updateData).eq('phone', currentUser.phone);
+
+        if (error) {
+            alert("保存到数据库失败");
+            return;
+        }
+
+        if (isDraft) {
+            alert("草稿保存成功！");
+            currentUser.nickname = nickname; currentUser.hero = hero; currentUser.game_uid = game_uid;
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            window.location.reload();
+        } else {
+            alert("提交成功！信息已锁定。");
+            currentUser.status = 1;
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            window.location.href = '/status.html'; 
+        }
+    }
+</script>
+</body>
+</html>

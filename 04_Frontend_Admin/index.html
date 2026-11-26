@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛事卡片 - 管理后台</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; margin: 0; padding: 20px; }
+        #login-box { width: 300px; background: #222; padding: 30px; border-radius: 8px; margin: 100px auto; text-align: center; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        #login-box h2 { color: #ff3333; font-style: italic; }
+        #login-box input { width: 100%; padding: 10px; margin: 10px 0; background: #333; border: 1px solid #444; color: white; box-sizing: border-box; border-radius: 4px; outline: none; }
+        #login-box button { width: 100%; padding: 10px; background: #ff3333; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        #admin-panel { display: none; max-width: 1400px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 15px; }
+        .header h1 { margin: 0; color: #ff3333; font-style: italic; letter-spacing: 1px; }
+        .header button { padding: 8px 15px; background: #444; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; background: #1e1e1e; font-size: 14px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        th, td { border: 1px solid #333; padding: 12px 10px; text-align: left; vertical-align: middle; }
+        th { background: #2a2a2a; color: #aaa; font-weight: normal; }
+        tr:hover { background: #252525; }
+        .status-0 { color: #888; font-weight: bold; } .status-1 { color: #ffc107; font-weight: bold; } .status-2 { color: #28a745; font-weight: bold; }
+        .ship-input { width: 120px; padding: 6px; background: #111; border: 1px solid #555; color: white; border-radius: 4px; margin-bottom: 5px; display: block; font-size: 12px; }
+        .btn-group-vertical { display: flex; flex-direction: column; gap: 8px; }
+        .ship-btn { padding: 6px 12px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 120px; }
+        .download-btn { display: inline-block; padding: 6px 12px; background: #4da6ff; color: white; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; text-align: center; width: 96px; }
+        .data-tag { display: inline-block; background: #333; padding: 3px 6px; border-radius: 4px; font-size: 12px; margin: 2px 0; color: #ccc; }
+    </style>
+</head>
+<body>
+    <div id="login-box">
+        <h2>后台登录</h2>
+        <input type="text" id="username" placeholder="管理员账号">
+        <input type="password" id="password" placeholder="密码">
+        <button onclick="login()">登录</button>
+    </div>
+
+    <div id="admin-panel">
+        <div class="header">
+            <h1>纪念卡管理台</h1>
+            <button onclick="loadData()">刷新数据</button>
+        </div>
+        <table>
+            <thead>
+                <tr><th>参赛ID</th><th>手机号</th><th>昵称</th><th>英雄</th><th>数据</th><th>状态</th><th style="width: 150px;">操作</th></tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://rgeavwuulxfmjtszpedh.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
+        const supabase = supabasejs.createClient(supabaseUrl, supabaseKey);
+
+        if (localStorage.getItem('adminToken')) {
+            document.getElementById('login-box').style.display = 'none';
+            document.getElementById('admin-panel').style.display = 'block';
+            loadData();
+        }
+
+        function login() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            if (u === 'luohua' && p === 'heqq0501') {
+                localStorage.setItem('adminToken', 'ok');
+                document.getElementById('login-box').style.display = 'none';
+                document.getElementById('admin-panel').style.display = 'block';
+                loadData();
+            } else { alert("账号或密码错误"); }
+        }
+
+        async function loadData() {
+            const { data, error } = await supabase.from('players').select('*').order('id');
+            if (error) return alert("获取数据失败");
+            
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = ''; 
+
+            data.forEach(p => {
+                let dataHtml = '';
+                if (p.data_type1) dataHtml += `<span class="data-tag">${p.data_type1}: ${p.data_val1}</span><br>`;
+                if (p.data_type2) dataHtml += `<span class="data-tag">${p.data_type2}: ${p.data_val2}</span>`;
+                if (!dataHtml) dataHtml = '<span style="color:#555">-</span>';
+
+                let statusText = p.status === 0 ? '未提交' : (p.status === 1 ? '待发货' : '已发货');
+                let statusClass = `status-${p.status}`;
+
+                let actionHtml = '<div class="btn-group-vertical">';
+                if (p.status > 0 && p.image_url) {
+                    // 直接打开 Supabase Storage 里的图片链接
+                    actionHtml += `<a href="${p.image_url}" target="_blank" class="download-btn">查看高清图</a>`;
+                }
+                if (p.status === 1) {
+                    actionHtml += `
+                        <input type="text" id="company-${p.phone}" class="ship-input" placeholder="快递公司">
+                        <input type="text" id="no-${p.phone}" class="ship-input" placeholder="快递单号">
+                        <button class="ship-btn" onclick="ship('${p.phone}')">发货</button>`;
+                } else if (p.status === 2) {
+                    actionHtml += `<div style="color:#28a745; font-size:13px; margin-top:5px;">${p.express_company || '快递'}:<br>${p.express_no}</div>`;
+                }
+                actionHtml += '</div>';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color:#4da6ff; font-weight:bold;">${p.player_id}</td>
+                    <td>${p.phone}</td>
+                    <td style="font-weight:bold; color:#fff;">${p.nickname || '-'}</td>
+                    <td>${p.hero ? p.hero.split('.')[0] : '-'}</td>
+                    <td>${dataHtml}</td>
+                    <td class="${statusClass}">${statusText}</td>
+                    <td>${actionHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function ship(phone) {
+            const company = document.getElementById(`company-${phone}`).value.trim();
+            const no = document.getElementById(`no-${phone}`).value.trim();
+            if (!company || !no) return alert("请填写快递公司和单号！");
+
+            const { error } = await supabase.from('players').update({ express_company: company, express_no: no, status: 2 }).eq('phone', phone);
+            if (!error) { alert("发货成功！"); loadData(); } else { alert("发货失败"); }
+        }
+    </script>
+</body>
+</html>
