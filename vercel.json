@@ -1,20 +1,13 @@
 {
   "version": 2,
   "builds": [
-    {
-      "src": "03_Frontend_User/**",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "02_Assets/img_web/**",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "04_Frontend_Admin/**",
-      "use": "@vercel/static"
-    }
+    { "src": "03_Frontend_User/**", "use": "@vercel/static" },
+    { "src": "02_Assets/img_web/**", "use": "@vercel/static" },
+    { "src": "02_Assets/img_print/**", "use": "@vercel/static" },
+    { "src": "04_Frontend_Admin/**", "use": "@vercel/static" }
   ],
   "routes": [
+    { "src": "/assets_print/(.*)", "dest": "/02_Assets/img_print/$1" },
     { "src": "/assets/(.*)", "dest": "/02_Assets/img_web/$1" },
     { "src": "/admin/(.*)", "dest": "/04_Frontend_Admin/$1" },
     { "src": "/(.*)", "dest": "/03_Frontend_User/$1" }

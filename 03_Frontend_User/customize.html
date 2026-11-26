@@ -41,19 +41,15 @@
         .preview-wrapper { 
             flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
             animation: fadeIn 0.8s ease-in-out;
-            /* 预留空间给缩放后的卡片 */
             min-height: 450px;
         }
 
-        /* 翻面提示 */
         .flip-hint { color: #888; font-size: 14px; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
 
-        /* 3D 场景 */
         .flip-container {
             perspective: 1000px;
             cursor: pointer;
-            /* 基础尺寸 640x404 */
             width: 640px;
             height: 404px;
             position: relative;
@@ -62,7 +58,7 @@
         .flip-inner {
             width: 100%; height: 100%;
             position: relative;
-            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Q弹的翻转动画 */
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             transform-style: preserve-3d;
         }
 
@@ -70,11 +66,10 @@
             transform: rotateY(180deg);
         }
 
-        /* 卡面通用样式 */
         .card-face {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             backface-visibility: hidden;
-            border-radius: 8px; /* 原 12px 等比例缩小 */
+            border-radius: 8px;
             overflow: hidden;
             box-shadow: 0 10px 30px rgba(0,0,0,0.8);
             background: #000;
@@ -84,7 +79,7 @@
             transform: rotateY(180deg);
         }
 
-        /* ================= 正面排版 (适配 640x404) ================= */
+        /* ================= 正面排版 ================= */
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
@@ -278,25 +273,20 @@
         'date':   { label: '注册时间 / REG.DATE', inputId: 'val-date',   chkId: 'chk-date' }
     };
 
-    // 点击翻面
     function toggleFlip() {
         document.getElementById('card-flip').classList.toggle('flipped');
     }
 
-    // 动态缩放（适配手机端）
     function updateScale() {
         const isMobile = window.innerWidth <= 1100;
         const container = document.getElementById('card-flip');
         const baseWidth = 640;
         
         if (isMobile) {
-            // 宽度自适应，留出左右边距
             const scale = (window.innerWidth - 30) / baseWidth; 
             container.style.transform = `scale(${scale})`;
-            // 抵消缩放导致的高度塌陷
             container.style.marginBottom = `${404 * (scale - 1)}px`; 
         } else {
-            // PC端直接原始尺寸
             container.style.transform = 'scale(1)';
             container.style.marginBottom = '0';
         }
@@ -317,7 +307,6 @@
 
         await preloadImages(imagesToPreload);
 
-        // 数据回填
         if (currentUser.nickname) document.getElementById('input-nickname').value = currentUser.nickname;
         if (currentUser.game_uid) document.getElementById('input-uid').value = currentUser.game_uid;
         if (currentUser.hero) document.getElementById('input-hero').value = currentUser.hero;
@@ -430,12 +419,20 @@
 
     function restoreUI() {
         document.getElementById('control-panel').style.display = 'block';
+        document.querySelector('.flip-hint').style.display = 'flex';
         document.getElementById('back-panel').style.display = 'block';
         updateScale();
-        document.getElementById('card-flip').style.opacity = '1';
         document.getElementById('btnSubmit').innerText = "确认终版";
         document.getElementById('btnSubmit').disabled = false;
         document.getElementById('btnDraft').disabled = false;
+        
+        // 恢复预览用的轻量图
+        const heroFile = document.getElementById('input-hero').value;
+        document.getElementById('bg-img').src = '/assets/bg.webp';
+        document.getElementById('hero-img').src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
+        document.getElementById('mask-img').src = '/assets/mark.webp';
+        document.getElementById('logo-img').src = '/assets/logo.webp';
+        document.getElementById('back-panel').querySelector('img').src = '/assets/bg2.webp';
     }
 
     async function submitData(isDraft) {
@@ -463,43 +460,61 @@
         const btn = document.getElementById('btnSubmit');
         
         if (!isDraft) {
-            btn.innerText = "正在生成高清图..."; 
+            btn.innerText = "正在生成印刷级高清图(约3秒)..."; 
             btn.disabled = true;
             document.getElementById('btnDraft').disabled = true;
 
             try {
-                // 1. 隐藏左侧，隐藏提示
                 document.getElementById('control-panel').style.display = 'none';
                 document.querySelector('.flip-hint').style.display = 'none';
                 
-                // 2. 如果卡牌处于翻面状态，强制翻回正面
                 const flipContainer = document.getElementById('card-flip');
                 flipContainer.classList.remove('flipped');
-                
-                // 等待翻转动画完成 (0.8s)
-                await new Promise(r => setTimeout(r, 900));
-                
-                // 3. 隐藏背面 (双保险，防止 html2canvas 渲染出 3D 错误)
+                await new Promise(r => setTimeout(r, 900)); 
                 document.getElementById('back-panel').style.display = 'none';
 
-                // 4. 截图 (640x404 的 3 倍，1920x1212，印刷完全够用)
+                // ==========================================
+                // 🔥 偷梁换柱：把网页上的小图，换成 print 里的高清大图
+                // ==========================================
+                const heroFile = document.getElementById('input-hero').value; 
+                const printHeroFile = heroFile.replace('.webp', '.png'); 
+                
+                const bgImg = document.getElementById('bg-img');
+                const heroImg = document.getElementById('hero-img');
+                const maskImg = document.getElementById('mask-img');
+                const logoImg = document.getElementById('logo-img');
+
+                // 换装（注意你的bg_print和bg2_print真实名称）
+                bgImg.src = '/assets_print/bg_300dpi.png';
+                heroImg.src = `/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`;
+                maskImg.src = '/assets/mark.webp'; // print里没有高清遮罩，直接用原图
+                logoImg.src = '/assets/logo.webp'; // print里没有高清logo，直接用原图
+
+                // 强制等待高清图片下载解码完毕
+                await Promise.all([
+                    bgImg.decode().catch(() => {}),
+                    heroImg.decode().catch(() => {}),
+                    maskImg.decode().catch(() => {}),
+                    logoImg.decode().catch(() => {})
+                ]);
+
+                // 截图
                 const area = document.getElementById('card-dom');
                 const canvas = await html2canvas(area, { scale: 3, useCORS: true, allowTaint: false });
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 const fileName = `card_${currentUser.player_id}_${Date.now()}.png`;
 
-                // 5. 上传
+                // 上传
                 const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
                 if (uploadError) throw uploadError;
 
-                const { data: publicUrlData } = supabaseClient.storage.from('card-images').getPublicUrl(fileName);
+                const { data: publicUrlData } = await supabaseClient.storage.from('card-images').getPublicUrl(fileName);
                 imageUrl = publicUrlData.publicUrl;
 
             } catch (err) {
                 console.error("截图或上传报错:", err);
                 alert("生成/上传图片失败，请重试");
                 restoreUI();
-                document.querySelector('.flip-hint').style.display = 'flex';
                 return;
             }
         }
@@ -531,7 +546,6 @@
             console.error("数据库报错详情:", dbError);
             alert("保存到数据库失败，请按 F12 查看控制台红字。");
             restoreUI();
-            document.querySelector('.flip-hint').style.display = 'flex';
         }
     }
 </script>
