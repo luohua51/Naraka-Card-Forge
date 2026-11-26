@@ -4,68 +4,70 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>赛事卡片 - 管理后台</title>
-    <!-- 引入本地库 -->
     <script src="/js/supabase.js"></script>
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; margin: 0; padding: 20px; }
-        
-        /* 登录框 */
         #login-box { width: 300px; background: #222; padding: 30px; border-radius: 8px; margin: 100px auto; text-align: center; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
         #login-box h2 { color: #ff3333; font-style: italic; margin-top: 0; margin-bottom: 20px;}
         #login-box input { width: 100%; padding: 10px; margin: 10px 0; background: #333; border: 1px solid #444; color: white; box-sizing: border-box; border-radius: 4px; outline: none; }
         #login-box input:focus { border-color: #ff3333; }
         #login-box button { width: 100%; padding: 10px; background: #ff3333; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: background 0.2s;}
         #login-box button:hover { background: #cc0000; }
+        #login-box button:disabled { background: #661111; cursor: not-allowed; }
 
-        /* 主界面 */
         #admin-panel { display: none; max-width: 1400px; margin: 0 auto; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 15px; }
         .header h1 { margin: 0; color: #ff3333; font-style: italic; letter-spacing: 1px; }
         .header button { padding: 8px 15px; background: #444; color: white; border: none; border-radius: 4px; cursor: pointer; transition: background 0.2s;}
         .header button:hover { background: #555; }
 
-        /* 表格样式 */
+        .add-player-box { background: #1e1e1e; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 10px; align-items: center; border: 1px solid #333; }
+        .add-player-box input { padding: 8px 12px; background: #111; border: 1px solid #555; color: white; border-radius: 4px; outline: none; font-size: 14px; }
+        .add-player-box input:focus { border-color: #4da6ff; }
+        .add-player-box button { padding: 8px 20px; background: #4da6ff; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        .add-player-box button:hover { background: #007bff; }
+
         table { width: 100%; border-collapse: collapse; background: #1e1e1e; font-size: 14px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
         th, td { border: 1px solid #333; padding: 12px 10px; text-align: left; vertical-align: middle; }
         th { background: #2a2a2a; color: #aaa; font-weight: normal; }
         tr:hover { background: #252525; }
 
-        /* 状态标签 */
         .status-0 { color: #888; font-weight: bold; } 
         .status-1 { color: #ffc107; font-weight: bold; } 
         .status-2 { color: #28a745; font-weight: bold; }
 
-        /* 操作区 */
         .ship-input { width: 120px; padding: 6px; background: #111; border: 1px solid #555; color: white; border-radius: 4px; margin-bottom: 5px; display: block; font-size: 12px; outline: none;}
         .ship-input:focus { border-color: #4da6ff; }
         .btn-group-vertical { display: flex; flex-direction: column; gap: 8px; }
-        
         .ship-btn { padding: 6px 12px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 120px; transition: background 0.2s;}
         .ship-btn:hover { background: #218838; }
-
         .download-btn { display: inline-block; padding: 6px 12px; background: #4da6ff; color: white; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; text-align: center; width: 96px; transition: background 0.2s;}
         .download-btn:hover { background: #007bff; }
-
-        /* 数据标签 */
         .data-tag { display: inline-block; background: #333; padding: 3px 6px; border-radius: 4px; font-size: 12px; margin: 2px 0; color: #ccc; }
     </style>
 </head>
 <body>
 
-    <!-- 登录界面 -->
     <div id="login-box">
         <h2>后台登录</h2>
         <input type="text" id="username" placeholder="管理员账号">
         <input type="password" id="password" placeholder="密码">
-        <button onclick="login()">登录</button>
+        <button onclick="login()" id="loginBtn">登录</button>
     </div>
 
-    <!-- 管理界面 -->
     <div id="admin-panel">
         <div class="header">
             <h1>纪念卡管理台</h1>
             <button onclick="loadData()">刷新数据</button>
         </div>
+
+        <div class="add-player-box">
+            <span style="color:#aaa; font-weight:bold;">➕ 添加新玩家：</span>
+            <input type="text" id="new-phone" placeholder="手机号 (必填)">
+            <input type="text" id="new-playerId" placeholder="参赛ID (必填)">
+            <button onclick="addPlayer()">确认添加</button>
+        </div>
+
         <table>
             <thead>
                 <tr>
@@ -78,9 +80,7 @@
                     <th style="width: 150px;">操作</th>
                 </tr>
             </thead>
-            <tbody id="table-body">
-                <!-- 数据由 JS 渲染 -->
-            </tbody>
+            <tbody id="table-body"></tbody>
         </table>
     </div>
 
@@ -89,55 +89,87 @@
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
         const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
-        // 检查是否已登录
         if (localStorage.getItem('adminToken')) {
             document.getElementById('login-box').style.display = 'none';
             document.getElementById('admin-panel').style.display = 'block';
             loadData();
         }
 
-        // 登录逻辑（硬编码管理员账号）
-        function login() {
+        // 修改：从数据库验证管理员账号
+        async function login() {
             const u = document.getElementById('username').value.trim();
             const p = document.getElementById('password').value.trim();
-            if (u === 'luohua' && p === 'heqq0501') {
+            const btn = document.getElementById('loginBtn');
+            
+            if(!u || !p) return alert("请输入账号和密码");
+            btn.innerText = "验证中..."; btn.disabled = true;
+
+            const { data, error } = await supabaseClient
+                .from('admins')
+                .select('*')
+                .eq('username', u)
+                .eq('password', p)
+                .single();
+
+            btn.innerText = "登录"; btn.disabled = false;
+
+            if (error || !data) {
+                alert("账号或密码错误！");
+            } else {
                 localStorage.setItem('adminToken', 'ok');
                 document.getElementById('login-box').style.display = 'none';
                 document.getElementById('admin-panel').style.display = 'block';
                 loadData();
-            } else { 
-                alert("账号或密码错误"); 
+            }
+        }
+
+        // 添加玩家逻辑
+        async function addPlayer() {
+            const phone = document.getElementById('new-phone').value.trim();
+            const playerId = document.getElementById('new-playerId').value.trim();
+
+            if (!phone || !playerId) return alert("请填写完整的手机号和参赛ID！");
+
+            const { error } = await supabaseClient.from('players').insert([
+                { phone: phone, player_id: playerId, status: 0 }
+            ]);
+
+            if (error) {
+                console.error("添加失败详情:", error);
+                if (error.code === '23505') {
+                    alert("添加失败：该手机号已经存在！");
+                } else {
+                    alert("添加失败，请检查 F12 控制台报错");
+                }
+            } else {
+                alert("添加成功！");
+                document.getElementById('new-phone').value = '';
+                document.getElementById('new-playerId').value = '';
+                loadData();
             }
         }
 
         // 加载数据列表
         async function loadData() {
             const { data, error } = await supabaseClient.from('players').select('*').order('id');
-            if (error) return alert("获取数据失败，请检查网络或数据库权限");
+            if (error) return alert("获取数据失败");
             
             const tbody = document.getElementById('table-body');
-            tbody.innerHTML = ''; // 清空表格
+            tbody.innerHTML = '';
 
             data.forEach(p => {
-                // 拼接展示数据
                 let dataHtml = '';
                 if (p.data_type1) dataHtml += `<span class="data-tag">${p.data_type1}: ${p.data_val1}</span><br>`;
                 if (p.data_type2) dataHtml += `<span class="data-tag">${p.data_type2}: ${p.data_val2}</span>`;
                 if (!dataHtml) dataHtml = '<span style="color:#555">-</span>';
 
-                // 状态翻译
                 let statusText = p.status === 0 ? '未提交' : (p.status === 1 ? '待发货' : '已发货');
                 let statusClass = `status-${p.status}`;
 
-                // 渲染操作列
                 let actionHtml = '<div class="btn-group-vertical">';
-                
-                // 如果有图片链接，显示查看按钮
                 if (p.status > 0 && p.image_url) {
                     actionHtml += `<a href="${p.image_url}" target="_blank" class="download-btn">查看高清图</a>`;
                 }
-                
-                // 如果待发货，显示输入框和发货按钮
                 if (p.status === 1) {
                     actionHtml += `
                         <input type="text" id="company-${p.phone}" class="ship-input" placeholder="快递公司">
@@ -148,7 +180,6 @@
                 }
                 actionHtml += '</div>';
 
-                // 插入行
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td style="color:#4da6ff; font-weight:bold;">${p.player_id}</td>
@@ -170,7 +201,6 @@
             
             if (!company || !no) return alert("请填写快递公司和单号！");
 
-            // 更新数据库状态为 2 (已发货)
             const { error } = await supabaseClient.from('players').update({ 
                 express_company: company, 
                 express_no: no, 
@@ -179,9 +209,9 @@
 
             if (!error) { 
                 alert("发货成功！玩家端已更新。"); 
-                loadData(); // 刷新表格
+                loadData();
             } else { 
-                alert("发货失败，请检查数据库权限"); 
+                alert("发货失败"); 
             }
         }
     </script>
