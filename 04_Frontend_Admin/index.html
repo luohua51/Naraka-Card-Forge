@@ -46,7 +46,6 @@
         .download-btn { display: inline-block; padding: 6px 12px; background: #4da6ff; color: white; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; text-align: center; width: 96px; transition: background 0.2s;}
         .download-btn:hover { background: #007bff; }
 
-        /* 新增删除按钮样式 */
         .delete-btn { 
             padding: 6px 12px; background: #661111; color: #ff9999; border: 1px solid #ff3333; 
             border-radius: 4px; cursor: pointer; font-weight: bold; width: 120px; 
@@ -84,7 +83,8 @@
                 <tr>
                     <th>参赛ID</th>
                     <th>手机号</th>
-                    <th>昵称</th>
+                    <th>游戏昵称</th>
+                    <th>收件信息</th>
                     <th>英雄</th>
                     <th>展示数据</th>
                     <th>状态</th>
@@ -160,26 +160,32 @@
                 let statusText = p.status === 0 ? '未提交' : (p.status === 1 ? '待发货' : '已发货');
                 let statusClass = `status-${p.status}`;
 
+                // 渲染收件信息 (只在已提交状态显示)
+                let addressHtml = '<span style="color:#555">-</span>';
+                if (p.status > 0 && p.receiver_name) {
+                    addressHtml = `
+                        <div style="font-size:12px; line-height:1.4;">
+                            <strong style="color:#fff;">${p.receiver_name}</strong> - ${p.receiver_phone}<br>
+                            <span style="color:#aaa;">${p.receiver_address}</span>
+                        </div>
+                    `;
+                }
+
                 let actionHtml = '<div class="btn-group-vertical">';
-                
-                // 查看图片
                 if (p.status > 0 && p.image_url) {
                     actionHtml += `<a href="${p.image_url}" target="_blank" class="download-btn">查看高清图</a>`;
                 }
-                
-                // 发货
                 if (p.status === 1) {
                     actionHtml += `
-                        <input type="text" id="company-${p.phone}" class="ship-input" placeholder="快递公司">
-                        <input type="text" id="no-${p.phone}" class="ship-input" placeholder="快递单号">
-                        <button class="ship-btn" onclick="ship('${p.phone}')">确认发货</button>`;
+                        <input type="text" id="company-${p.id}" class="ship-input" placeholder="快递公司">
+                        <input type="text" id="no-${p.id}" class="ship-input" placeholder="快递单号">
+                        <button class="ship-btn" onclick="ship(${p.id})">发货</button>`;
                 } else if (p.status === 2) {
-                    actionHtml += `<div style="color:#28a745; font-size:13px; margin-top:5px; margin-bottom:5px;">${p.express_company || '快递'}:<br>${p.express_no}</div>`;
+                    actionHtml += `<div style="color:#28a745; font-size:13px; margin-top:5px;">${p.express_company || '快递'}:<br>${p.express_no}</div>`;
                 }
                 
-                // 删除（传入 id 和名字用于确认提示）
-                actionHtml += `<button class="delete-btn" onclick="deletePlayer(${p.id}, '${p.nickname || p.player_id}')">删除该玩家</button>`;
-                
+                // 删除按钮
+                actionHtml += `<button class="delete-btn" onclick="deletePlayer(${p.id}, '${p.nickname || p.player_id}')">删除</button>`;
                 actionHtml += '</div>';
 
                 const tr = document.createElement('tr');
@@ -187,6 +193,7 @@
                     <td style="color:#4da6ff; font-weight:bold;">${p.player_id}</td>
                     <td>${p.phone}</td>
                     <td style="font-weight:bold; color:#fff;">${p.nickname || '-'}</td>
+                    <td>${addressHtml}</td>
                     <td>${p.hero ? p.hero.split('.')[0] : '-'}</td>
                     <td>${dataHtml}</td>
                     <td class="${statusClass}">${statusText}</td>
@@ -196,9 +203,9 @@
             });
         }
 
-        async function ship(phone) {
-            const company = document.getElementById(`company-${phone}`).value.trim();
-            const no = document.getElementById(`no-${phone}`).value.trim();
+        async function ship(id) {
+            const company = document.getElementById(`company-${id}`).value.trim();
+            const no = document.getElementById(`no-${id}`).value.trim();
             
             if (!company || !no) return alert("请填写快递公司和单号！");
 
@@ -206,7 +213,7 @@
                 express_company: company, 
                 express_no: no, 
                 status: 2 
-            }).eq('phone', phone);
+            }).eq('id', id);
 
             if (!error) { 
                 alert("发货成功！玩家端已更新。"); 
@@ -216,7 +223,6 @@
             }
         }
 
-        // 新增删除逻辑
         async function deletePlayer(id, name) {
             if (!confirm(`⚠️ 确定要彻底删除玩家【${name}】吗？\n该操作不可恢复，且不会删除已经生成的图片。`)) {
                 return;
@@ -229,7 +235,7 @@
                 alert("删除失败，请检查 F12 控制台报错");
             } else {
                 alert("删除成功！");
-                loadData(); // 刷新表格
+                loadData();
             }
         }
     </script>

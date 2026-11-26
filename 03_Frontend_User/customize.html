@@ -11,12 +11,7 @@
         .container { display: flex; gap: 50px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
         
         /* ================= 左侧控制台 ================= */
-        .controls { 
-            width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 1px solid #333;
-            animation: fadeIn 0.6s ease-in-out; flex-shrink: 0;
-        }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
+        .controls { width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 1px solid #333; flex-shrink: 0; }
         .controls h3 { margin-top: 0; color: #ff3333; font-style: italic; letter-spacing: 1px;}
         .form-group { margin-bottom: 18px; }
         .form-group label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; color: #aaa; }
@@ -32,54 +27,20 @@
         .data-row-input input[type="text"] { flex: 1; padding: 8px; font-size: 13px; margin: 0; }
         .data-row-input input[type="text"]:disabled { background: #222; color: #555; cursor: not-allowed; border-color: #333; }
         
-        /* PC端按钮组 */
         .btn-group { display: flex; gap: 10px; margin-top: 25px; }
-        .btn-draft { flex: 1; padding: 15px; background: #444; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; }
-        .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
+        .btn-draft { flex: 1; padding: 15px; background: #444; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; }
+        .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
         .btn-submit:disabled { background: #661111; cursor: not-allowed; }
         
         /* ================= 右侧预览区 ================= */
-        .preview-wrapper { 
-            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            animation: fadeIn 0.8s ease-in-out;
-            min-height: 450px;
-        }
-
-        .flip-hint { color: #888; font-size: 14px; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; animation: pulse 2s infinite; }
-        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
-
-        /* 3D 容器（基准尺寸改为 1280x808） */
-        .flip-container {
-            perspective: 1000px;
-            cursor: pointer;
-            width: 1280px;
-            height: 808px;
-            position: relative;
-        }
-
-        .flip-inner {
-            width: 100%; height: 100%;
-            position: relative;
-            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            transform-style: preserve-3d;
-        }
-
-        .flip-container.flipped .flip-inner {
-            transform: rotateY(180deg);
-        }
-
-        .card-face {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            backface-visibility: hidden;
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
-            background: #000;
-        }
-
+        .preview-wrapper { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 450px; }
+        .flip-hint { color: #888; font-size: 14px; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; }
+        .flip-container { perspective: 1000px; cursor: pointer; width: 1280px; height: 808px; position: relative; }
+        .flip-inner { width: 100%; height: 100%; position: relative; transition: transform 0.8s; transform-style: preserve-3d; }
+        .flip-container.flipped .flip-inner { transform: rotateY(180deg); }
+        .card-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); background: #000; }
         .card-back { transform: rotateY(180deg); }
 
-        /* ================= 正面排版 (按 1280x808 尺寸设计) ================= */
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
@@ -88,39 +49,39 @@
         
         .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
         .tag { font-size: 22px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 2px; margin-bottom: 6px; }
-        .nickname { font-size: 56px; font-weight: bold; font-style: normal; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 2px; }
-        .uid { font-size: 24px; color: #fff; font-weight: normal; margin-bottom: 40px; letter-spacing: 1px; }
-        
+        .nickname { font-size: 56px; font-weight: bold; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 2px; }
+        .uid { font-size: 24px; color: #fff; margin-bottom: 40px; letter-spacing: 1px; }
         .data-display-row { display: flex; gap: 40px; }
         .data-item { display: none; min-width: 180px; }
-        .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; letter-spacing: 1px; }
-        .data-item .value { font-size: 32px; font-weight: bold; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 2px; }
+        .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; }
+        .data-item .value { font-size: 32px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        /* ================= 全屏遮罩 ================= */
-        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 18, 18, 0.9); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; backdrop-filter: blur(5px); }
+        /* ================= 全屏加载遮罩 ================= */
+        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 18, 18, 0.9); z-index: 9999; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
         .loader-spinner { border: 4px solid #333; border-top: 4px solid #ff3333; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        #loading-text { font-size: 18px; color: #fff; letter-spacing: 1px; font-weight: bold; text-align: center; padding: 0 20px;}
+        #loading-text { font-size: 18px; color: #fff; font-weight: bold; text-align: center; }
 
-        /* ================= 移动端竖屏适配 ================= */
+        /* ================= 收货地址弹窗 ================= */
+        #address-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 10000; display: none; justify-content: center; align-items: center; backdrop-filter: blur(8px); }
+        .modal-content { background: #222; padding: 30px; border-radius: 12px; width: 100%; max-width: 400px; border: 1px solid #444; box-shadow: 0 10px 40px rgba(0,0,0,0.9); }
+        .modal-content h3 { color: #ff3333; margin-top: 0; font-style: italic; margin-bottom: 20px; text-align: center;}
+        .modal-content .form-group { margin-bottom: 15px; }
+        .modal-content .form-group label { display: block; font-size: 14px; color: #aaa; margin-bottom: 5px; }
+        .modal-content .form-group input { width: 100%; padding: 12px; background: #111; border: 1px solid #444; color: #fff; border-radius: 6px; outline: none; box-sizing: border-box;}
+        .modal-content .form-group input:focus { border-color: #ff3333; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 25px; }
+        .modal-btns button { flex: 1; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .btn-cancel { background: #444; color: #fff; }
+        .btn-confirm { background: #ff3333; color: #fff; }
+
+        /* ================= 移动端适配 ================= */
         @media (max-width: 1400px) {
             body { padding: 10px 10px 80px 10px; }
             .container { flex-direction: column; gap: 20px; }
-            
-            .preview-wrapper { 
-                position: sticky; top: 0; z-index: 100; 
-                width: 100%; background: #121212; 
-                padding-top: 15px; padding-bottom: 15px;
-                border-bottom: 1px solid #333;
-            }
-            
+            .preview-wrapper { position: sticky; top: 0; z-index: 100; width: 100%; background: #121212; padding: 15px 0; border-bottom: 1px solid #333; }
             .controls { width: 100%; margin-top: 10px; box-shadow: none; border: none; background: transparent; padding: 0; }
-            
-            .btn-group { 
-                position: fixed; bottom: 0; left: 0; width: 100%; 
-                background: #1a1a1a; padding: 15px; margin: 0; z-index: 200; 
-                box-shadow: 0 -4px 10px rgba(0,0,0,0.5); box-sizing: border-box;
-            }
+            .btn-group { position: fixed; bottom: 0; left: 0; width: 100%; background: #1a1a1a; padding: 15px; margin: 0; z-index: 200; box-shadow: 0 -4px 10px rgba(0,0,0,0.5); box-sizing: border-box; }
         }
     </style>
 </head>
@@ -128,7 +89,30 @@
 
 <div id="loading-overlay">
     <div class="loader-spinner"></div>
-    <div id="loading-text">正在预加载资源，请稍后... (0%)</div>
+    <div id="loading-text">正在生成印刷级高清图，请稍候...</div>
+</div>
+
+<!-- 弹窗：收集收货地址 -->
+<div id="address-modal">
+    <div class="modal-content">
+        <h3>填写收货信息</h3>
+        <div class="form-group">
+            <label>收件人姓名</label>
+            <input type="text" id="input-receiver" maxlength="20" placeholder="请输入真实姓名">
+        </div>
+        <div class="form-group">
+            <label>收件人手机号</label>
+            <input type="text" id="input-receiver-phone" maxlength="20" placeholder="请输入手机号">
+        </div>
+        <div class="form-group">
+            <label>详细收货地址</label>
+            <input type="text" id="input-address" maxlength="100" placeholder="省/市/区及详细地址">
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeModal()">取消</button>
+            <button class="btn-confirm" onclick="confirmFinalSubmit()">确认提交</button>
+        </div>
+    </div>
 </div>
 
 <div class="container" id="main-container" style="display: none;">
@@ -173,14 +157,11 @@
 
         <div class="form-group">
             <label>游戏昵称</label>
-            <input type="text" id="input-nickname" maxlength="10" placeholder="输入昵称" oninput="updatePreview()">
+            <input type="text" id="input-nickname" maxlength="10" placeholder="输入游戏内昵称" oninput="updatePreview()">
         </div>
 
         <div class="form-group">
-            <label>
-                游戏 UID 
-                <a href="https://act.ds.163.com/0154653d6ce54d10/?wvFullScreen=true&wvStatusBarStyle=white&utm_source=d90shop" target="_blank" class="query-link">去官网查询 ↗</a>
-            </label>
+            <label>游戏 UID <a href="https://act.ds.163.com/0154653d6ce54d10/?wvFullScreen=true&wvStatusBarStyle=white&utm_source=d90shop" target="_blank" class="query-link">去官网查询 ↗</a></label>
             <input type="text" id="input-uid" maxlength="20" placeholder="输入UID" oninput="updatePreview()">
         </div>
 
@@ -221,11 +202,9 @@
 
     <div class="preview-wrapper" id="preview-panel">
         <div class="flip-hint">👆 点击卡片可以翻面查看背面哦</div>
-        
         <div class="flip-container" id="card-flip" onclick="toggleFlip()">
             <div class="flip-inner">
                 <div class="card-face card-front" id="card-dom">
-                    <!-- 预览还是用 webp，这样加载快 -->
                     <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
                     <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
                     <img src="/assets/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
@@ -269,28 +248,23 @@
         'date':   { label: '注册时间 / REG.DATE', inputId: 'val-date',   chkId: 'chk-date' }
     };
 
-    function toggleFlip() {
-        document.getElementById('card-flip').classList.toggle('flipped');
-    }
+    let tempImageUrl = null; // 暂存图片链接
 
-    // 动态缩放（适配手机屏幕）
+    function toggleFlip() { document.getElementById('card-flip').classList.toggle('flipped'); }
+
     function updateScale() {
         const isMobile = window.innerWidth <= 1400;
         const container = document.getElementById('card-flip');
-        const baseWidth = 1280; // 基准宽度改为 1280
-        
         if (isMobile) {
-            const scale = (window.innerWidth - 30) / baseWidth; 
+            const scale = (window.innerWidth - 30) / 1280; 
             container.style.transform = `scale(${scale})`;
             container.style.marginBottom = `${808 * (scale - 1)}px`; 
         } else {
-            // PC端因为 1280 太宽，缩放 0.65 显示
             container.style.transform = 'scale(0.65)';
             container.style.marginBottom = '-282px';
             container.style.marginRight = '-448px'; 
         }
     }
-
     window.addEventListener('resize', updateScale);
 
     window.onload = async function() {
@@ -299,12 +273,6 @@
         if (currentUser.status > 0) { alert("已锁定，不能修改"); window.location.href = '/status.html'; return; }
 
         updateScale();
-
-        const heroSelect = document.getElementById('input-hero');
-        const imagesToPreload = Array.from(heroSelect.options).map(opt => `/assets/heroes/${encodeURIComponent(opt.value)}`);
-        imagesToPreload.push('/assets/bg.webp', '/assets/mark.webp', '/assets/logo.webp', '/assets/bg2.webp');
-
-        await preloadImages(imagesToPreload);
 
         if (currentUser.nickname) document.getElementById('input-nickname').value = currentUser.nickname;
         if (currentUser.game_uid) document.getElementById('input-uid').value = currentUser.game_uid;
@@ -330,46 +298,9 @@
         }
         updatePreview();
 
+        document.getElementById('main-container').style.display = 'flex';
         document.getElementById('action-buttons').style.display = 'flex';
     };
-
-    function preloadImages(urls) {
-        return new Promise((resolve) => {
-            let loadedCount = 0;
-            const totalCount = urls.length;
-            const loadingText = document.getElementById('loading-text');
-            const overlay = document.getElementById('loading-overlay');
-            const mainContainer = document.getElementById('main-container');
-
-            if (totalCount === 0) {
-                overlay.style.display = 'none';
-                mainContainer.style.display = 'flex';
-                return resolve();
-            }
-
-            urls.forEach(url => {
-                const img = new Image();
-                img.crossOrigin = 'anonymous'; 
-                const onComplete = () => {
-                    loadedCount++;
-                    const percent = Math.floor((loadedCount / totalCount) * 100);
-                    loadingText.innerText = `正在预加载资源，请稍后... (${percent}%)`;
-
-                    if (loadedCount === totalCount) {
-                        overlay.style.opacity = '0';
-                        setTimeout(() => {
-                            overlay.style.display = 'none';
-                            mainContainer.style.display = 'flex';
-                            resolve();
-                        }, 500); 
-                    }
-                };
-                img.onload = onComplete;
-                img.onerror = onComplete; 
-                img.src = url;
-            });
-        });
-    }
 
     function handleCheckboxChange(type) {
         const checkedBoxes = document.querySelectorAll('.data-chk:checked');
@@ -401,7 +332,6 @@
             { box: document.getElementById('preview-data-1'), label: document.getElementById('label-1'), value: document.getElementById('value-1') },
             { box: document.getElementById('preview-data-2'), label: document.getElementById('label-2'), value: document.getElementById('value-2') }
         ];
-
         previewSlots.forEach(slot => slot.box.style.display = 'none');
 
         checkedBoxes.forEach((chk, index) => {
@@ -425,17 +355,7 @@
         document.getElementById('btnSubmit').innerText = "确认终版";
         document.getElementById('btnSubmit').disabled = false;
         document.getElementById('btnDraft').disabled = false;
-        
-        const overlay = document.getElementById('loading-overlay');
-        overlay.style.opacity = '0';
-        setTimeout(() => { overlay.style.display = 'none'; }, 500);
-
-        const heroFile = document.getElementById('input-hero').value;
-        document.getElementById('bg-img').src = '/assets/bg.webp';
-        document.getElementById('hero-img').src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
-        document.getElementById('mask-img').src = '/assets/mark.webp';
-        document.getElementById('logo-img').src = '/assets/logo.webp';
-        document.getElementById('back-panel').querySelector('img').src = '/assets/bg2.webp';
+        document.getElementById('loading-overlay').style.display = 'none';
     }
 
     async function getBase64Image(url) {
@@ -449,21 +369,123 @@
                 reader.onerror = reject;
                 reader.readAsDataURL(blob);
             });
-        } catch (e) {
-            console.warn("高清图拉取失败，退回webp", e);
-            return null; 
+        } catch (e) { return null; }
+    }
+
+    function closeModal() {
+        document.getElementById('address-modal').style.display = 'none';
+        restoreUI();
+    }
+
+    // 第一步：确认终版（生成图片，不提交数据库，弹出地址框）
+    async function submitData(isDraft) {
+        if(isDraft) {
+            // 暂存逻辑
+            if(!confirm("暂存将保存当前编辑进度，但不生成最终图片。确认暂存吗？")) return;
+            await saveToDatabase(true, null);
+            return;
+        }
+
+        if(!confirm("注意：点击确认后将生成高清图，并需填写地址，提交后不可再修改，确认吗？")) return;
+
+        const nickname = document.getElementById('input-nickname').value;
+        const game_uid = document.getElementById('input-uid').value;
+        
+        if(!nickname || !game_uid) return alert("请填写完整昵称和UID");
+
+        const overlay = document.getElementById('loading-overlay');
+        overlay.style.display = 'flex';
+        document.getElementById('btnSubmit').disabled = true;
+        document.getElementById('btnDraft').disabled = true;
+
+        try {
+            document.getElementById('control-panel').style.opacity = '0';
+            document.getElementById('control-panel').style.pointerEvents = 'none';
+            document.querySelector('.flip-hint').style.display = 'none';
+            document.getElementById('card-flip').classList.remove('flipped');
+            await new Promise(r => setTimeout(r, 900)); 
+            document.getElementById('back-panel').style.display = 'none';
+
+            const flipContainer = document.getElementById('card-flip');
+            flipContainer.style.transform = 'none';
+            flipContainer.style.marginBottom = '0';
+            flipContainer.style.marginRight = '0';
+
+            const heroFile = document.getElementById('input-hero').value; 
+            const printHeroFile = heroFile.replace('.webp', '.png'); 
+            
+            const [baseBg, baseHero, baseMask, baseLogo] = await Promise.all([
+                getBase64Image('/assets_print/bg_300dpi.png'),
+                getBase64Image(`/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`),
+                getBase64Image('/assets/mark.webp'), 
+                getBase64Image('/assets/logo.webp')  
+            ]);
+
+            if (baseBg) document.getElementById('bg-img').src = baseBg;
+            if (baseHero) document.getElementById('hero-img').src = baseHero;
+            if (baseMask) document.getElementById('mask-img').src = baseMask;
+            if (baseLogo) document.getElementById('logo-img').src = baseLogo;
+
+            await new Promise(r => setTimeout(r, 300));
+
+            const area = document.getElementById('card-dom');
+            const originalRadius = area.style.borderRadius;
+            area.style.borderRadius = '0';
+
+            const canvas = await html2canvas(area, { scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#000000' });
+            area.style.borderRadius = originalRadius;
+
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error("Canvas 生成 Blob 失败");
+
+            const currentUser = JSON.parse(localStorage.getItem('user'));
+            const safePhone = currentUser.phone.replace(/[^0-9]/g, ''); 
+            const fileName = `card_${safePhone}_${Date.now()}.png`;
+
+            const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
+            if (uploadError) throw uploadError;
+
+            const { data: publicUrlData } = await supabaseClient.storage.from('card-images').getPublicUrl(fileName);
+            tempImageUrl = publicUrlData.publicUrl;
+
+            // 图片生成成功，隐藏加载遮罩，弹出地址收集框
+            document.getElementById('loading-overlay').style.display = 'none';
+            document.getElementById('address-modal').style.display = 'flex';
+
+        } catch (err) {
+            console.error("截图或上传报错:", err);
+            alert("生成图片失败: " + (err.message || "请重试"));
+            restoreUI();
         }
     }
 
-    async function submitData(isDraft) {
-        if(!isDraft && !confirm("注意：提交后不可再修改，确认提交吗？")) return;
+    // 第二步：在弹窗中确认地址，并最终提交
+    async function confirmFinalSubmit() {
+        const receiver = document.getElementById('input-receiver').value.trim();
+        const receiver_phone = document.getElementById('input-receiver-phone').value.trim();
+        const address = document.getElementById('input-address').value.trim();
 
+        if(!receiver || !receiver_phone || !address) return alert("请完整填写收件人、电话和详细地址！");
+
+        // 按钮转圈防连点
+        const btn = document.querySelector('.btn-confirm');
+        btn.innerText = "正在提交...";
+        btn.disabled = true;
+
+        await saveToDatabase(false, {
+            receiver_name: receiver,
+            receiver_phone: receiver_phone,
+            receiver_address: address,
+            image_url: tempImageUrl
+        });
+    }
+
+    // 统一的数据库保存函数
+    async function saveToDatabase(isDraft, extraData) {
         const nickname = document.getElementById('input-nickname').value;
         const game_uid = document.getElementById('input-uid').value;
         const hero = document.getElementById('input-hero').value;
         
-        if(!nickname || !game_uid) return alert("请填写完整昵称和UID");
-
         const checkedBoxes = document.querySelectorAll('.data-chk:checked');
         let data1 = null, data2 = null;
         
@@ -476,88 +498,6 @@
         });
 
         const currentUser = JSON.parse(localStorage.getItem('user'));
-        let imageUrl = null;
-        
-        if (!isDraft) {
-            const overlay = document.getElementById('loading-overlay');
-            const loadingText = document.getElementById('loading-text');
-            overlay.style.display = 'flex';
-            overlay.style.opacity = '1';
-            loadingText.innerText = "正在生成印刷级高清图，请稍候...\n(请勿刷新页面)";
-            
-            document.getElementById('btnSubmit').disabled = true;
-            document.getElementById('btnDraft').disabled = true;
-
-            try {
-                document.getElementById('control-panel').style.opacity = '0';
-                document.getElementById('control-panel').style.pointerEvents = 'none';
-                document.querySelector('.flip-hint').style.display = 'none';
-                
-                const flipContainer = document.getElementById('card-flip');
-                flipContainer.classList.remove('flipped');
-                await new Promise(r => setTimeout(r, 900)); 
-                document.getElementById('back-panel').style.display = 'none';
-
-                // ==========================================
-                // 关键修复：截图前，强制去掉父容器的所有缩放
-                // ==========================================
-                const originalTransform = flipContainer.style.transform;
-                const originalMargin = flipContainer.style.marginBottom;
-                flipContainer.style.transform = 'none';
-                flipContainer.style.marginBottom = '0';
-                flipContainer.style.marginRight = '0';
-
-                // 获取高清底图并替换（如果 print 里没有对应的高清图，就用原来的）
-                const heroFile = document.getElementById('input-hero').value; 
-                const printHeroFile = heroFile.replace('.webp', '.png'); 
-                
-                const [baseBg, baseHero, baseMask, baseLogo] = await Promise.all([
-                    getBase64Image('/assets_print/bg_300dpi.png'),
-                    getBase64Image(`/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`),
-                    getBase64Image('/assets/mark.webp'), 
-                    getBase64Image('/assets/logo.webp')  
-                ]);
-
-                if (baseBg) document.getElementById('bg-img').src = baseBg;
-                if (baseHero) document.getElementById('hero-img').src = baseHero;
-                if (baseMask) document.getElementById('mask-img').src = baseMask;
-                if (baseLogo) document.getElementById('logo-img').src = baseLogo;
-
-                await new Promise(r => setTimeout(r, 300));
-
-                const area = document.getElementById('card-dom');
-                const originalRadius = area.style.borderRadius;
-                area.style.borderRadius = '0';
-
-                // 因为容器现在已经是原生 1280x808 了，所以截图设为 scale: 2 就极其清晰了
-                const canvas = await html2canvas(area, { 
-                    scale: 2, 
-                    useCORS: true, 
-                    allowTaint: false,
-                    backgroundColor: '#000000'
-                });
-
-                area.style.borderRadius = originalRadius;
-
-                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-                if (!blob) throw new Error("Canvas 生成 Blob 失败");
-
-                const safePhone = currentUser.phone.replace(/[^0-9]/g, ''); 
-                const fileName = `card_${safePhone}_${Date.now()}.png`;
-
-                const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
-                if (uploadError) throw uploadError;
-
-                const { data: publicUrlData } = await supabaseClient.storage.from('card-images').getPublicUrl(fileName);
-                imageUrl = publicUrlData.publicUrl;
-
-            } catch (err) {
-                console.error("截图或上传报错:", err);
-                alert("生成图片失败: " + (err.message || "请重试"));
-                restoreUI();
-                return;
-            }
-        }
 
         const updateData = {
             nickname, hero, game_uid,
@@ -565,7 +505,10 @@
             data_type2: data2?.type || null, data_val2: data2?.val || null,
             status: isDraft ? 0 : 1 
         };
-        if(imageUrl) updateData.image_url = imageUrl;
+
+        if (extraData) {
+            Object.assign(updateData, extraData);
+        }
 
         try {
             const { error } = await supabaseClient.from('players').update(updateData).eq('phone', currentUser.phone);
@@ -573,7 +516,7 @@
             
             if (isDraft) {
                 alert("草稿保存成功！");
-                currentUser.nickname = nickname; currentUser.hero = hero; currentUser.game_uid = game_uid;
+                Object.assign(currentUser, updateData);
                 localStorage.setItem('user', JSON.stringify(currentUser));
                 window.location.reload();
             } else {
@@ -585,6 +528,11 @@
         } catch (dbError) {
             console.error("数据库报错详情:", dbError);
             alert("保存到数据库失败，请按 F12 查看控制台红字。");
+            if (!isDraft) {
+                document.getElementById('address-modal').style.display = 'none';
+                document.querySelector('.btn-confirm').innerText = "确认提交";
+                document.querySelector('.btn-confirm').disabled = false;
+            }
             restoreUI();
         }
     }
