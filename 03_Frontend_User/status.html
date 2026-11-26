@@ -48,7 +48,7 @@
             <h3>👑 你的专属卡片已生成 (点击查看大图)</h3>
             <div id="image-container">
                 <a id="image-link" href="#" target="_blank">
-                    <img id="card-image" src="" alt="卡片预览" onerror="this.parentElement.parentElement.innerHTML='<div class=\'no-image-tip\'>图片加载失败，请刷新重试或联系管理员。</div>'">
+                    <img id="card-image" src="" alt="卡片预览">
                 </a>
             </div>
         </div>
@@ -82,12 +82,14 @@
             function showImage() {
                 if (data.image_url) {
                     imageArea.style.display = 'block';
-                    // 加时间戳防止浏览器缓存旧图
-                    const imgUrl = data.image_url + '?t=' + new Date().getTime();
-                    cardImage.src = imgUrl;
+                    cardImage.src = data.image_url;
                     imageLink.href = data.image_url;
+                    
+                    // 如果加载失败，直接提示
+                    cardImage.onerror = function() {
+                        document.getElementById('image-container').innerHTML = `<div class="no-image-tip">图片加载失败，可能云存储权限未公开。请联系管理员。</div>`;
+                    };
                 } else {
-                    // 状态已锁定但没图，提示用户
                     imageArea.style.display = 'block';
                     document.getElementById('image-container').innerHTML = `<div class="no-image-tip">图片正在云端生成中，请稍后刷新页面...</div>`;
                 }
