@@ -8,7 +8,7 @@
     <script src="/js/html2canvas.min.js"></script>
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
-        .container { display: flex; gap: 50px; max-width: 1200px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
+        .container { display: flex; gap: 50px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
         
         /* ================= 左侧控制台 ================= */
         .controls { 
@@ -48,11 +48,12 @@
         .flip-hint { color: #888; font-size: 14px; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
 
+        /* 3D 容器（基准尺寸改为 1280x808） */
         .flip-container {
             perspective: 1000px;
             cursor: pointer;
-            width: 640px;
-            height: 404px;
+            width: 1280px;
+            height: 808px;
             position: relative;
         }
 
@@ -70,39 +71,39 @@
         .card-face {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             backface-visibility: hidden;
-            border-radius: 8px;
+            border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
             background: #000;
         }
 
         .card-back { transform: rotateY(180deg); }
 
-        /* ================= 正面排版 ================= */
+        /* ================= 正面排版 (按 1280x808 尺寸设计) ================= */
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
         #mask-img { z-index: 3; }
-        #logo-img { z-index: 4; position: absolute; top: 20px; left: 25px; width: 100px; height: auto; }
+        #logo-img { z-index: 4; position: absolute; top: 40px; left: 50px; width: 200px; height: auto; }
         
-        .text-layer { z-index: 5; position: absolute; left: 25px; bottom: 30px; width: 300px; }
-        .tag { font-size: 11px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 1px; margin-bottom: 3px; }
-        .nickname { font-size: 28px; font-weight: bold; font-style: normal; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 1px; }
-        .uid { font-size: 12px; color: #fff; font-weight: normal; margin-bottom: 20px; letter-spacing: 0.5px; }
+        .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
+        .tag { font-size: 22px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 2px; margin-bottom: 6px; }
+        .nickname { font-size: 56px; font-weight: bold; font-style: normal; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 2px; }
+        .uid { font-size: 24px; color: #fff; font-weight: normal; margin-bottom: 40px; letter-spacing: 1px; }
         
-        .data-display-row { display: flex; gap: 20px; }
-        .data-item { display: none; min-width: 90px; }
-        .data-item .label { font-size: 8px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 1px; letter-spacing: 0.5px; }
-        .data-item .value { font-size: 16px; font-weight: bold; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px; }
+        .data-display-row { display: flex; gap: 40px; }
+        .data-item { display: none; min-width: 180px; }
+        .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; letter-spacing: 1px; }
+        .data-item .value { font-size: 32px; font-weight: bold; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 2px; }
 
-        /* ================= 全屏遮罩（用于预加载和生成图片时提示） ================= */
+        /* ================= 全屏遮罩 ================= */
         #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 18, 18, 0.9); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; backdrop-filter: blur(5px); }
         .loader-spinner { border: 4px solid #333; border-top: 4px solid #ff3333; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        #loading-text { font-size: 16px; color: #fff; letter-spacing: 1px; font-weight: bold; text-align: center; padding: 0 20px;}
+        #loading-text { font-size: 18px; color: #fff; letter-spacing: 1px; font-weight: bold; text-align: center; padding: 0 20px;}
 
         /* ================= 移动端竖屏适配 ================= */
-        @media (max-width: 1100px) {
+        @media (max-width: 1400px) {
             body { padding: 10px 10px 80px 10px; }
             .container { flex-direction: column; gap: 20px; }
             
@@ -224,6 +225,7 @@
         <div class="flip-container" id="card-flip" onclick="toggleFlip()">
             <div class="flip-inner">
                 <div class="card-face card-front" id="card-dom">
+                    <!-- 预览还是用 webp，这样加载快 -->
                     <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
                     <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
                     <img src="/assets/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
@@ -271,18 +273,21 @@
         document.getElementById('card-flip').classList.toggle('flipped');
     }
 
+    // 动态缩放（适配手机屏幕）
     function updateScale() {
-        const isMobile = window.innerWidth <= 1100;
+        const isMobile = window.innerWidth <= 1400;
         const container = document.getElementById('card-flip');
-        const baseWidth = 640;
+        const baseWidth = 1280; // 基准宽度改为 1280
         
         if (isMobile) {
             const scale = (window.innerWidth - 30) / baseWidth; 
             container.style.transform = `scale(${scale})`;
-            container.style.marginBottom = `${404 * (scale - 1)}px`; 
+            container.style.marginBottom = `${808 * (scale - 1)}px`; 
         } else {
-            container.style.transform = 'scale(1)';
-            container.style.marginBottom = '0';
+            // PC端因为 1280 太宽，缩放 0.65 显示
+            container.style.transform = 'scale(0.65)';
+            container.style.marginBottom = '-282px';
+            container.style.marginRight = '-448px'; 
         }
     }
 
@@ -412,26 +417,19 @@
     }
 
     function restoreUI() {
-        // 恢复左侧面板
         document.getElementById('control-panel').style.opacity = '1';
         document.getElementById('control-panel').style.pointerEvents = 'auto';
-        
-        // 恢复右侧
         document.querySelector('.flip-hint').style.display = 'flex';
         document.getElementById('back-panel').style.display = 'block';
         updateScale();
-
-        // 恢复按钮
         document.getElementById('btnSubmit').innerText = "确认终版";
         document.getElementById('btnSubmit').disabled = false;
         document.getElementById('btnDraft').disabled = false;
         
-        // 隐藏 Loading 遮罩
         const overlay = document.getElementById('loading-overlay');
         overlay.style.opacity = '0';
         setTimeout(() => { overlay.style.display = 'none'; }, 500);
 
-        // 恢复预览用的轻量图
         const heroFile = document.getElementById('input-hero').value;
         document.getElementById('bg-img').src = '/assets/bg.webp';
         document.getElementById('hero-img').src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
@@ -440,7 +438,6 @@
         document.getElementById('back-panel').querySelector('img').src = '/assets/bg2.webp';
     }
 
-    // 将网络图片转换为 Base64 字符串，彻底规避跨域画布污染
     async function getBase64Image(url) {
         try {
             const response = await fetch(url);
@@ -453,7 +450,7 @@
                 reader.readAsDataURL(blob);
             });
         } catch (e) {
-            console.warn(e);
+            console.warn("高清图拉取失败，退回webp", e);
             return null; 
         }
     }
@@ -482,7 +479,6 @@
         let imageUrl = null;
         
         if (!isDraft) {
-            // 显示全屏遮罩，提示玩家正在生成
             const overlay = document.getElementById('loading-overlay');
             const loadingText = document.getElementById('loading-text');
             overlay.style.display = 'flex';
@@ -493,7 +489,6 @@
             document.getElementById('btnDraft').disabled = true;
 
             try {
-                // 隐藏左侧面板和提示
                 document.getElementById('control-panel').style.opacity = '0';
                 document.getElementById('control-panel').style.pointerEvents = 'none';
                 document.querySelector('.flip-hint').style.display = 'none';
@@ -503,7 +498,16 @@
                 await new Promise(r => setTimeout(r, 900)); 
                 document.getElementById('back-panel').style.display = 'none';
 
-                // 核心：获取 print 里的高清图，转成 Base64
+                // ==========================================
+                // 关键修复：截图前，强制去掉父容器的所有缩放
+                // ==========================================
+                const originalTransform = flipContainer.style.transform;
+                const originalMargin = flipContainer.style.marginBottom;
+                flipContainer.style.transform = 'none';
+                flipContainer.style.marginBottom = '0';
+                flipContainer.style.marginRight = '0';
+
+                // 获取高清底图并替换（如果 print 里没有对应的高清图，就用原来的）
                 const heroFile = document.getElementById('input-hero').value; 
                 const printHeroFile = heroFile.replace('.webp', '.png'); 
                 
@@ -514,7 +518,6 @@
                     getBase64Image('/assets/logo.webp')  
                 ]);
 
-                // 替换 DOM 图片
                 if (baseBg) document.getElementById('bg-img').src = baseBg;
                 if (baseHero) document.getElementById('hero-img').src = baseHero;
                 if (baseMask) document.getElementById('mask-img').src = baseMask;
@@ -526,8 +529,9 @@
                 const originalRadius = area.style.borderRadius;
                 area.style.borderRadius = '0';
 
+                // 因为容器现在已经是原生 1280x808 了，所以截图设为 scale: 2 就极其清晰了
                 const canvas = await html2canvas(area, { 
-                    scale: 3, 
+                    scale: 2, 
                     useCORS: true, 
                     allowTaint: false,
                     backgroundColor: '#000000'
@@ -538,7 +542,6 @@
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 if (!blob) throw new Error("Canvas 生成 Blob 失败");
 
-                // 【关键修复】强制使用纯数字的手机号作为文件名，彻底避免中文导致报错
                 const safePhone = currentUser.phone.replace(/[^0-9]/g, ''); 
                 const fileName = `card_${safePhone}_${Date.now()}.png`;
 
