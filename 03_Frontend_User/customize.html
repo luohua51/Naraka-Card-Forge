@@ -95,11 +95,11 @@
         .data-item .label { font-size: 8px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 1px; letter-spacing: 0.5px; }
         .data-item .value { font-size: 16px; font-weight: bold; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px; }
 
-        /* ================= 全屏加载遮罩 ================= */
-        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #121212; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; }
+        /* ================= 全屏遮罩（用于预加载和生成图片时提示） ================= */
+        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 18, 18, 0.9); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; backdrop-filter: blur(5px); }
         .loader-spinner { border: 4px solid #333; border-top: 4px solid #ff3333; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        #loading-text { font-size: 16px; color: #aaa; letter-spacing: 1px; }
+        #loading-text { font-size: 16px; color: #fff; letter-spacing: 1px; font-weight: bold; text-align: center; padding: 0 20px;}
 
         /* ================= 移动端竖屏适配 ================= */
         @media (max-width: 1100px) {
@@ -412,14 +412,26 @@
     }
 
     function restoreUI() {
-        document.getElementById('control-panel').style.display = 'block';
+        // 恢复左侧面板
+        document.getElementById('control-panel').style.opacity = '1';
+        document.getElementById('control-panel').style.pointerEvents = 'auto';
+        
+        // 恢复右侧
         document.querySelector('.flip-hint').style.display = 'flex';
         document.getElementById('back-panel').style.display = 'block';
         updateScale();
+
+        // 恢复按钮
         document.getElementById('btnSubmit').innerText = "确认终版";
         document.getElementById('btnSubmit').disabled = false;
         document.getElementById('btnDraft').disabled = false;
         
+        // 隐藏 Loading 遮罩
+        const overlay = document.getElementById('loading-overlay');
+        overlay.style.opacity = '0';
+        setTimeout(() => { overlay.style.display = 'none'; }, 500);
+
+        // 恢复预览用的轻量图
         const heroFile = document.getElementById('input-hero').value;
         document.getElementById('bg-img').src = '/assets/bg.webp';
         document.getElementById('hero-img').src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
@@ -468,15 +480,22 @@
 
         const currentUser = JSON.parse(localStorage.getItem('user'));
         let imageUrl = null;
-        const btn = document.getElementById('btnSubmit');
         
         if (!isDraft) {
-            btn.innerText = "正在生成高清图..."; 
-            btn.disabled = true;
+            // 显示全屏遮罩，提示玩家正在生成
+            const overlay = document.getElementById('loading-overlay');
+            const loadingText = document.getElementById('loading-text');
+            overlay.style.display = 'flex';
+            overlay.style.opacity = '1';
+            loadingText.innerText = "正在生成印刷级高清图，请稍候...\n(请勿刷新页面)";
+            
+            document.getElementById('btnSubmit').disabled = true;
             document.getElementById('btnDraft').disabled = true;
 
             try {
-                document.getElementById('control-panel').style.display = 'none';
+                // 隐藏左侧面板和提示
+                document.getElementById('control-panel').style.opacity = '0';
+                document.getElementById('control-panel').style.pointerEvents = 'none';
                 document.querySelector('.flip-hint').style.display = 'none';
                 
                 const flipContainer = document.getElementById('card-flip');
@@ -484,34 +503,29 @@
                 await new Promise(r => setTimeout(r, 900)); 
                 document.getElementById('back-panel').style.display = 'none';
 
-                // ==========================================
                 // 核心：获取 print 里的高清图，转成 Base64
-                // ==========================================
                 const heroFile = document.getElementById('input-hero').value; 
                 const printHeroFile = heroFile.replace('.webp', '.png'); 
                 
-                // 并发拉取四张图
                 const [baseBg, baseHero, baseMask, baseLogo] = await Promise.all([
                     getBase64Image('/assets_print/bg_300dpi.png'),
                     getBase64Image(`/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`),
-                    getBase64Image('/assets/mark.webp'), // 遮罩继续用webp
-                    getBase64Image('/assets/logo.webp')  // logo继续用webp
+                    getBase64Image('/assets/mark.webp'), 
+                    getBase64Image('/assets/logo.webp')  
                 ]);
 
-                // 如果拉了 Base64，就换上去
+                // 替换 DOM 图片
                 if (baseBg) document.getElementById('bg-img').src = baseBg;
                 if (baseHero) document.getElementById('hero-img').src = baseHero;
                 if (baseMask) document.getElementById('mask-img').src = baseMask;
                 if (baseLogo) document.getElementById('logo-img').src = baseLogo;
 
-                // 等 DOM 重新渲染一下 (Base64 是本地数据，秒加载)
                 await new Promise(r => setTimeout(r, 300));
 
                 const area = document.getElementById('card-dom');
                 const originalRadius = area.style.borderRadius;
                 area.style.borderRadius = '0';
 
-                // 截图
                 const canvas = await html2canvas(area, { 
                     scale: 3, 
                     useCORS: true, 
@@ -524,9 +538,9 @@
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 if (!blob) throw new Error("Canvas 生成 Blob 失败");
 
-                // 文件名兜底，防止 undefined
-                const safePlayerId = currentUser.player_id || currentUser.phone || 'player'; 
-                const fileName = `card_${safePlayerId}_${Date.now()}.png`;
+                // 【关键修复】强制使用纯数字的手机号作为文件名，彻底避免中文导致报错
+                const safePhone = currentUser.phone.replace(/[^0-9]/g, ''); 
+                const fileName = `card_${safePhone}_${Date.now()}.png`;
 
                 const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
                 if (uploadError) throw uploadError;
