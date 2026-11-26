@@ -9,11 +9,18 @@
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
         .container { display: flex; gap: 60px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
-        .controls { width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); margin: 0 auto; border: 1px solid #333; }
+        
+        /* 加上了缓慢出现的效果 */
+        .controls { 
+            width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); margin: 0 auto; border: 1px solid #333;
+            animation: fadeIn 0.6s ease-in-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
         .controls h3 { margin-top: 0; color: #ff3333; font-style: italic; letter-spacing: 1px;}
         .form-group { margin-bottom: 18px; }
         .form-group label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; color: #aaa; }
-        .form-group input, .form-group select { width: 100%; padding: 12px; background: #333; border: 1px solid #444; color: white; border-radius: 4px; outline: none; box-sizing: border-box; font-size: 14px; transition: border 0.2s; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; background: #333; border: 1px solid #444; color: white; border-radius: 4px; outline: none; box-sizing: border-box; font-size: 14px; transition: border 0.3s ease; }
         .form-group input:focus, .form-group select:focus { border-color: #ff3333; }
         .query-link { color: #4da6ff; text-decoration: none; font-size: 12px; background: rgba(77, 166, 255, 0.1); padding: 2px 6px; border-radius: 4px; }
         .data-section { background: #1a1a1a; padding: 15px; border-radius: 6px; margin-top: 25px; border: 1px solid #333; }
@@ -24,14 +31,15 @@
         .data-row-input input[type="text"] { flex: 1; padding: 8px; font-size: 13px; margin: 0; }
         .data-row-input input[type="text"]:disabled { background: #222; color: #555; cursor: not-allowed; border-color: #333; }
         .btn-group { display: flex; gap: 10px; margin-top: 25px; }
-        .btn-draft { flex: 1; padding: 15px; background: #444; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
-        .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.2s; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
+        .btn-draft { flex: 1; padding: 15px; background: #444; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; }
+        .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
         .btn-submit:disabled { background: #661111; cursor: not-allowed; }
-        .preview-container { flex: 1; min-width: 650px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
-        .preview-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.8); border-radius: 12px; transform: scale(0.65); transform-origin: top left; margin-right: -448px; margin-bottom: -282px; }
+        
+        .preview-container { flex: 1; min-width: 650px; display: flex; flex-direction: column; align-items: center; gap: 20px; animation: fadeIn 0.8s ease-in-out; }
+        .preview-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.8); border-radius: 12px; transform: scale(0.65); transform-origin: top left; margin-right: -448px; margin-bottom: -282px; transition: transform 0.3s ease; }
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
-        #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; }
+        #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
         #mask-img { z-index: 3; }
         #logo-img { z-index: 4; position: absolute; top: 40px; left: 50px; width: 200px; height: auto; }
         .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
@@ -51,6 +59,7 @@
 <body>
 
 <div class="container">
+    <!-- 加了 id 方便恢复 -->
     <div class="controls" id="control-panel">
         <h3>定制你的专属卡片</h3>
         
@@ -174,8 +183,6 @@
 <script>
     const supabaseUrl = 'https://rgeavwuulxfmjtszpedh.supabase.co';
     const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
-    
-    // 【重要修复】改名为 supabaseClient
     const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
 
     const dataConfig = {
@@ -236,7 +243,11 @@
         document.getElementById('show-uid').innerText = "UID: " + (document.getElementById('input-uid').value || "未填写");
 
         const heroFile = document.getElementById('input-hero').value;
-        document.getElementById('hero-img').src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
+        const heroImg = document.getElementById('hero-img');
+        // 增加换图时的平滑过渡
+        heroImg.style.opacity = 0.5;
+        heroImg.src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
+        setTimeout(() => { heroImg.style.opacity = 1; }, 100);
 
         const checkedBoxes = document.querySelectorAll('.data-chk:checked');
         const previewSlots = [
@@ -256,6 +267,21 @@
             slot.value.innerText = inputValue;
             slot.box.style.display = 'block'; 
         });
+    }
+
+    // 核心恢复UI的函数
+    function restoreUI() {
+        document.getElementById('control-panel').style.display = 'block';
+        document.getElementById('back-panel').style.display = 'block';
+        const area = document.getElementById('card-dom');
+        area.style.transform = 'scale(0.65)';
+        area.style.marginRight = '-448px';
+        area.style.marginBottom = '-282px';
+        area.style.boxShadow = '0 15px 50px rgba(0,0,0,0.8)';
+        area.style.borderRadius = '12px';
+        document.getElementById('btnSubmit').innerText = "确认终版";
+        document.getElementById('btnSubmit').disabled = false;
+        document.getElementById('btnDraft').disabled = false;
     }
 
     async function submitData(isDraft) {
@@ -280,10 +306,12 @@
 
         const currentUser = JSON.parse(localStorage.getItem('user'));
         let imageUrl = null;
-
+        const btn = document.getElementById('btnSubmit');
+        
         if (!isDraft) {
-            const btn = document.getElementById('btnSubmit');
-            btn.innerText = "正在生成高清图..."; btn.disabled = true;
+            btn.innerText = "正在生成高清图..."; 
+            btn.disabled = true;
+            document.getElementById('btnDraft').disabled = true;
 
             try {
                 document.getElementById('control-panel').style.display = 'none';
@@ -306,15 +334,14 @@
                 imageUrl = publicUrlData.publicUrl;
 
             } catch (err) {
-                console.error(err);
-                alert("生成图片失败，请检查控制台报错");
-                btn.innerText = "确认终版"; btn.disabled = false;
-                document.getElementById('control-panel').style.display = 'block';
-                document.getElementById('back-panel').style.display = 'block';
+                console.error("截图或上传报错:", err);
+                alert("生成/上传图片失败，请重试");
+                restoreUI(); // 报错恢复页面
                 return;
             }
         }
 
+        // 准备更新数据库
         const updateData = {
             nickname, hero, game_uid,
             data_type1: data1?.type || null, data_val1: data1?.val || null,
@@ -323,23 +350,27 @@
         };
         if(imageUrl) updateData.image_url = imageUrl;
 
-        const { error } = await supabaseClient.from('players').update(updateData).eq('phone', currentUser.phone);
-
-        if (error) {
-            alert("保存到数据库失败");
-            return;
-        }
-
-        if (isDraft) {
-            alert("草稿保存成功！");
-            currentUser.nickname = nickname; currentUser.hero = hero; currentUser.game_uid = game_uid;
-            localStorage.setItem('user', JSON.stringify(currentUser));
-            window.location.reload();
-        } else {
-            alert("提交成功！信息已锁定。");
-            currentUser.status = 1;
-            localStorage.setItem('user', JSON.stringify(currentUser));
-            window.location.href = '/status.html'; 
+        try {
+            // 执行更新
+            const { error } = await supabaseClient.from('players').update(updateData).eq('phone', currentUser.phone);
+            if (error) throw error;
+            
+            // 成功逻辑
+            if (isDraft) {
+                alert("草稿保存成功！");
+                currentUser.nickname = nickname; currentUser.hero = hero; currentUser.game_uid = game_uid;
+                localStorage.setItem('user', JSON.stringify(currentUser));
+                window.location.reload();
+            } else {
+                alert("提交成功！信息已锁定。");
+                currentUser.status = 1;
+                localStorage.setItem('user', JSON.stringify(currentUser));
+                window.location.href = '/status.html'; 
+            }
+        } catch (dbError) {
+            console.error("数据库报错详情:", dbError);
+            alert("保存到数据库失败，请按 F12 查看控制台红字。");
+            restoreUI(); // 报错恢复页面
         }
     }
 </script>
