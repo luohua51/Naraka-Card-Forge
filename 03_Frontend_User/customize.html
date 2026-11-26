@@ -2,18 +2,18 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <!-- 移动端必须的 meta 标签，防止页面被缩小 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>定制我的赛事纪念卡</title>
     <script src="/js/supabase.js"></script>
     <script src="/js/html2canvas.min.js"></script>
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
-        .container { display: flex; gap: 60px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
+        .container { display: flex; gap: 50px; max-width: 1200px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
         
+        /* ================= 左侧控制台 ================= */
         .controls { 
-            width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); margin: 0 auto; border: 1px solid #333;
-            animation: fadeIn 0.6s ease-in-out;
+            width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 1px solid #333;
+            animation: fadeIn 0.6s ease-in-out; flex-shrink: 0;
         }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -23,6 +23,7 @@
         .form-group input, .form-group select { width: 100%; padding: 12px; background: #333; border: 1px solid #444; color: white; border-radius: 4px; outline: none; box-sizing: border-box; font-size: 14px; transition: border 0.3s ease; }
         .form-group input:focus, .form-group select:focus { border-color: #ff3333; }
         .query-link { color: #4da6ff; text-decoration: none; font-size: 12px; background: rgba(77, 166, 255, 0.1); padding: 2px 6px; border-radius: 4px; }
+        
         .data-section { background: #1a1a1a; padding: 15px; border-radius: 6px; margin-top: 25px; border: 1px solid #333; }
         .data-section-title { font-size: 14px; color: #ff3333; font-weight: bold; margin-bottom: 15px; font-style: italic; }
         .data-row-input { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -36,64 +37,95 @@
         .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
         .btn-submit:disabled { background: #661111; cursor: not-allowed; }
         
-        .preview-container { flex: 1; min-width: 650px; display: flex; flex-direction: column; align-items: center; gap: 20px; animation: fadeIn 0.8s ease-in-out; }
-        
-        /* 预览区容器，尺寸由 JS 动态计算 */
-        .preview-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.8); border-radius: 12px; transition: transform 0.3s ease; }
-        
+        /* ================= 右侧预览区 (3D翻转容器) ================= */
+        .preview-wrapper { 
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: fadeIn 0.8s ease-in-out;
+            /* 预留空间给缩放后的卡片 */
+            min-height: 450px;
+        }
+
+        /* 翻面提示 */
+        .flip-hint { color: #888; font-size: 14px; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+        /* 3D 场景 */
+        .flip-container {
+            perspective: 1000px;
+            cursor: pointer;
+            /* 基础尺寸 640x404 */
+            width: 640px;
+            height: 404px;
+            position: relative;
+        }
+
+        .flip-inner {
+            width: 100%; height: 100%;
+            position: relative;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Q弹的翻转动画 */
+            transform-style: preserve-3d;
+        }
+
+        .flip-container.flipped .flip-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* 卡面通用样式 */
+        .card-face {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px; /* 原 12px 等比例缩小 */
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            background: #000;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* ================= 正面排版 (适配 640x404) ================= */
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
         #mask-img { z-index: 3; }
-        #logo-img { z-index: 4; position: absolute; top: 40px; left: 50px; width: 200px; height: auto; }
+        #logo-img { z-index: 4; position: absolute; top: 20px; left: 25px; width: 100px; height: auto; }
         
-        .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
-        .tag { font-size: 22px; color: #ff3333; font-weight: 900; font-style: italic; letter-spacing: 2px; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
-        .nickname { font-size: 56px; font-weight: 900; font-style: normal; text-shadow: 3px 3px 6px rgba(0,0,0,0.9); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
-        .uid { font-size: 24px; color: #fff; font-weight: 600; margin-bottom: 40px; text-shadow: 2px 2px 4px rgba(0,0,0,0.9); letter-spacing: 1px; }
-        .data-display-row { display: flex; gap: 40px; }
-        .data-item { display: none; min-width: 180px; }
-        .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
-        .data-item .value { font-size: 32px; font-weight: 900; font-style: normal; text-shadow: 2px 2px 5px rgba(0,0,0,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .text-layer { z-index: 5; position: absolute; left: 25px; bottom: 30px; width: 300px; }
+        .tag { font-size: 11px; color: #ff3333; font-weight: 900; font-style: italic; letter-spacing: 1px; margin-bottom: 3px; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+        .nickname { font-size: 28px; font-weight: 900; font-style: normal; text-shadow: 2px 2px 3px rgba(0,0,0,0.9); margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+        .uid { font-size: 12px; color: #fff; font-weight: 600; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); letter-spacing: 0.5px; }
         
-        .back-preview-wrapper { position: relative; width: 100%; max-width: 832px; margin-top: -40px;}
-        .back-label { font-size: 14px; color: #888; margin-bottom: 10px; font-style: italic; }
-        .back-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; border-radius: 12px; transform-origin: top center; transition: transform 0.3s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        
-        /* 全屏加载遮罩 */
+        .data-display-row { display: flex; gap: 20px; }
+        .data-item { display: none; min-width: 90px; }
+        .data-item .label { font-size: 8px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 1px; letter-spacing: 0.5px; text-shadow: 1px 1px 1.5px rgba(0,0,0,0.8); }
+        .data-item .value { font-size: 16px; font-weight: 900; font-style: normal; text-shadow: 1px 1px 2.5px rgba(0,0,0,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ================= 全屏加载遮罩 ================= */
         #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #121212; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; }
         .loader-spinner { border: 4px solid #333; border-top: 4px solid #ff3333; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         #loading-text { font-size: 16px; color: #aaa; letter-spacing: 1px; }
 
-        /* ================= 移动端竖屏专属适配 ================= */
+        /* ================= 移动端竖屏适配 ================= */
         @media (max-width: 1100px) {
-            body { padding: 10px 10px 80px 10px; /* 底部留出空间给悬浮按钮 */ }
-            .container { flex-direction: column-reverse; gap: 0; }
+            body { padding: 10px 10px 80px 10px; }
+            .container { flex-direction: column; gap: 20px; }
             
-            /* 预览区吸顶 */
-            .preview-container { 
+            .preview-wrapper { 
                 position: sticky; top: 0; z-index: 100; 
-                width: 100%; min-width: 100%;
-                background: #121212; 
+                width: 100%; background: #121212; 
                 padding-top: 15px; padding-bottom: 15px;
                 border-bottom: 1px solid #333;
             }
             
-            /* 隐藏背面图，手机端不展示 */
-            .back-preview-wrapper { display: none !important; }
+            .controls { width: 100%; margin-top: 10px; box-shadow: none; border: none; background: transparent; padding: 0; }
             
-            /* 表单区域 */
-            .controls { width: 100%; max-width: 100%; margin-top: 15px; box-shadow: none; border: none; background: transparent; padding: 0 10px; }
-            
-            /* 按钮组固定在底部 */
             .btn-group { 
                 position: fixed; bottom: 0; left: 0; width: 100%; 
                 background: #1a1a1a; padding: 15px; margin: 0; z-index: 200; 
                 box-shadow: 0 -4px 10px rgba(0,0,0,0.5); box-sizing: border-box;
             }
-            
-            .preview-area { box-shadow: 0 4px 15px rgba(0,0,0,0.5); border-radius: 8px; }
         }
     </style>
 </head>
@@ -105,6 +137,7 @@
 </div>
 
 <div class="container" id="main-container" style="display: none;">
+    <!-- 左侧控制台 -->
     <div class="controls" id="control-panel">
         <h3>定制你的专属卡片</h3>
         
@@ -187,40 +220,46 @@
         </div>
     </div>
 
-    <div class="preview-container" id="preview-panel">
-        <div class="preview-area" id="card-dom">
-            <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
-            <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
-            <img src="/assets/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
-            <img src="/assets/logo.webp" id="logo-img" crossorigin="anonymous">
+    <!-- 右侧预览区 -->
+    <div class="preview-wrapper" id="preview-panel">
+        <div class="flip-hint">👆 点击卡片可以翻面查看背面哦</div>
+        
+        <div class="flip-container" id="card-flip" onclick="toggleFlip()">
+            <div class="flip-inner">
+                <!-- 正面 -->
+                <div class="card-face card-front" id="card-dom">
+                    <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
+                    <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
+                    <img src="/assets/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
+                    <img src="/assets/logo.webp" id="logo-img" crossorigin="anonymous">
 
-            <div class="text-layer">
-                <div class="tag">选手 / PLAYER</div>
-                <div class="nickname" id="show-nickname">未填写</div>
-                <div class="uid" id="show-uid">UID: 未填写</div>
-                <div class="data-display-row">
-                    <div class="data-item" id="preview-data-1">
-                        <div class="label" id="label-1">LABEL</div>
-                        <div class="value" id="value-1">------</div>
-                    </div>
-                    <div class="data-item" id="preview-data-2">
-                        <div class="label" id="label-2">LABEL</div>
-                        <div class="value" id="value-2">------</div>
+                    <div class="text-layer">
+                        <div class="tag">选手 / PLAYER</div>
+                        <div class="nickname" id="show-nickname">未填写</div>
+                        <div class="uid" id="show-uid">UID: 未填写</div>
+                        <div class="data-display-row">
+                            <div class="data-item" id="preview-data-1">
+                                <div class="label" id="label-1">LABEL</div>
+                                <div class="value" id="value-1">------</div>
+                            </div>
+                            <div class="data-item" id="preview-data-2">
+                                <div class="label" id="label-2">LABEL</div>
+                                <div class="value" id="value-2">------</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <div class="back-preview-wrapper" id="back-panel">
-            <div class="back-label">卡片背面 (统一设计)</div>
-            <div class="back-area">
-                <img src="/assets/bg2.webp" class="layer" crossorigin="anonymous">
+                <!-- 背面 -->
+                <div class="card-face card-back" id="back-panel">
+                    <img src="/assets/bg2.webp" class="layer" crossorigin="anonymous">
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- 移动端按钮在底部 -->
+<!-- 移动端底部按钮 -->
 <div class="btn-group" id="action-buttons" style="display: none;">
     <button class="btn-draft" onclick="submitData(true)" id="btnDraft">暂存草稿</button>
     <button class="btn-submit" onclick="submitData(false)" id="btnSubmit">确认终版</button>
@@ -239,28 +278,28 @@
         'date':   { label: '注册时间 / REG.DATE', inputId: 'val-date',   chkId: 'chk-date' }
     };
 
-    // 动态缩放适配函数
+    // 点击翻面
+    function toggleFlip() {
+        document.getElementById('card-flip').classList.toggle('flipped');
+    }
+
+    // 动态缩放（适配手机端）
     function updateScale() {
-        const area = document.getElementById('card-dom');
-        const backArea = document.querySelector('.back-area');
         const isMobile = window.innerWidth <= 1100;
+        const container = document.getElementById('card-flip');
+        const baseWidth = 640;
         
-        let scale = 0.65; // PC端默认
         if (isMobile) {
-            // 手机上占满屏幕宽度 95%
-            scale = (window.innerWidth * 0.95) / 1280; 
+            // 宽度自适应，留出左右边距
+            const scale = (window.innerWidth - 30) / baseWidth; 
+            container.style.transform = `scale(${scale})`;
+            // 抵消缩放导致的高度塌陷
+            container.style.marginBottom = `${404 * (scale - 1)}px`; 
+        } else {
+            // PC端直接原始尺寸
+            container.style.transform = 'scale(1)';
+            container.style.marginBottom = '0';
         }
-
-        const applyStyle = (el) => {
-            if (!el) return;
-            el.style.transform = `scale(${scale})`;
-            el.style.transformOrigin = 'top center'; // 以顶部中心缩放
-            // 消除元素本身占据的多余高度
-            el.style.marginBottom = `${808 * (scale - 1)}px`; 
-        };
-
-        applyStyle(area);
-        applyStyle(backArea);
     }
 
     window.addEventListener('resize', updateScale);
@@ -270,7 +309,6 @@
         if (!currentUser) { window.location.href = '/index.html'; return; }
         if (currentUser.status > 0) { alert("已锁定，不能修改"); window.location.href = '/status.html'; return; }
 
-        // 动态调整尺寸
         updateScale();
 
         const heroSelect = document.getElementById('input-hero');
@@ -279,6 +317,7 @@
 
         await preloadImages(imagesToPreload);
 
+        // 数据回填
         if (currentUser.nickname) document.getElementById('input-nickname').value = currentUser.nickname;
         if (currentUser.game_uid) document.getElementById('input-uid').value = currentUser.game_uid;
         if (currentUser.hero) document.getElementById('input-hero').value = currentUser.hero;
@@ -303,7 +342,6 @@
         }
         updatePreview();
 
-        // 加载完成后显示按钮
         document.getElementById('action-buttons').style.display = 'flex';
     };
 
@@ -393,11 +431,8 @@
     function restoreUI() {
         document.getElementById('control-panel').style.display = 'block';
         document.getElementById('back-panel').style.display = 'block';
-        // 恢复尺寸
         updateScale();
-        const area = document.getElementById('card-dom');
-        area.style.boxShadow = '0 15px 50px rgba(0,0,0,0.8)';
-        area.style.borderRadius = '12px';
+        document.getElementById('card-flip').style.opacity = '1';
         document.getElementById('btnSubmit').innerText = "确认终版";
         document.getElementById('btnSubmit').disabled = false;
         document.getElementById('btnDraft').disabled = false;
@@ -433,20 +468,27 @@
             document.getElementById('btnDraft').disabled = true;
 
             try {
+                // 1. 隐藏左侧，隐藏提示
                 document.getElementById('control-panel').style.display = 'none';
-                document.getElementById('back-panel').style.display = 'none';
+                document.querySelector('.flip-hint').style.display = 'none';
                 
-                const area = document.getElementById('card-dom');
-                // 截图前强行重置为 1:1
-                area.style.transform = 'scale(1)';
-                area.style.margin = '0';
-                area.style.boxShadow = 'none';
-                area.style.borderRadius = '0';
+                // 2. 如果卡牌处于翻面状态，强制翻回正面
+                const flipContainer = document.getElementById('card-flip');
+                flipContainer.classList.remove('flipped');
+                
+                // 等待翻转动画完成 (0.8s)
+                await new Promise(r => setTimeout(r, 900));
+                
+                // 3. 隐藏背面 (双保险，防止 html2canvas 渲染出 3D 错误)
+                document.getElementById('back-panel').style.display = 'none';
 
+                // 4. 截图 (640x404 的 3 倍，1920x1212，印刷完全够用)
+                const area = document.getElementById('card-dom');
                 const canvas = await html2canvas(area, { scale: 3, useCORS: true, allowTaint: false });
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 const fileName = `card_${currentUser.player_id}_${Date.now()}.png`;
 
+                // 5. 上传
                 const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
                 if (uploadError) throw uploadError;
 
@@ -457,6 +499,7 @@
                 console.error("截图或上传报错:", err);
                 alert("生成/上传图片失败，请重试");
                 restoreUI();
+                document.querySelector('.flip-hint').style.display = 'flex';
                 return;
             }
         }
@@ -488,6 +531,7 @@
             console.error("数据库报错详情:", dbError);
             alert("保存到数据库失败，请按 F12 查看控制台红字。");
             restoreUI();
+            document.querySelector('.flip-hint').style.display = 'flex';
         }
     }
 </script>
