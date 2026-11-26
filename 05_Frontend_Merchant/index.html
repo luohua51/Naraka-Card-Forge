@@ -7,6 +7,8 @@
     <script src="/js/supabase.js"></script>
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; margin: 0; padding: 20px; }
+        
+        /* 登录框 */
         #login-box { width: 300px; background: #222; padding: 30px; border-radius: 8px; margin: 100px auto; text-align: center; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
         #login-box h2 { color: #4da6ff; font-style: italic; margin-top: 0; margin-bottom: 20px;}
         #login-box input { width: 100%; padding: 10px; margin: 10px 0; background: #333; border: 1px solid #444; color: white; box-sizing: border-box; border-radius: 4px; outline: none; }
@@ -14,11 +16,16 @@
         #login-box button { width: 100%; padding: 10px; background: #4da6ff; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: background 0.2s;}
         #login-box button:hover { background: #007bff; }
 
+        /* 主界面 */
         #merchant-panel { display: none; max-width: 1200px; margin: 0 auto; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 15px; }
         .header h1 { margin: 0; color: #4da6ff; font-style: italic; letter-spacing: 1px; }
-        .header button { padding: 8px 15px; background: #444; color: white; border: none; border-radius: 4px; cursor: pointer; transition: background 0.2s;}
-        .header button:hover { background: #555; }
+        
+        .header-actions { display: flex; gap: 10px; }
+        .header-actions button { padding: 8px 15px; background: #444; color: white; border: none; border-radius: 4px; cursor: pointer; transition: background 0.2s;}
+        .header-actions button:hover { background: #555; }
+        .header-actions .btn-back { background: #ff9800; color: #fff; text-decoration: none; padding: 8px 15px; border-radius: 4px; font-weight: bold; font-size: 14px;}
+        .header-actions .btn-back:hover { background: #e68a00; }
 
         table { width: 100%; border-collapse: collapse; background: #1e1e1e; font-size: 14px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
         th, td { border: 1px solid #333; padding: 12px 10px; text-align: left; vertical-align: middle; }
@@ -36,8 +43,12 @@
         .btn-group-vertical { display: flex; flex-direction: column; gap: 8px; }
         .ship-btn { padding: 6px 12px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; width: 120px; transition: background 0.2s;}
         .ship-btn:hover { background: #218838; }
+        
         .download-btn { display: inline-block; padding: 6px 12px; background: #4da6ff; color: white; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; text-align: center; width: 96px; transition: background 0.2s;}
         .download-btn:hover { background: #007bff; }
+        
+        .download-back-btn { display: inline-block; padding: 6px 12px; background: #ff9800; color: white; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; text-align: center; width: 96px; transition: background 0.2s;}
+        .download-back-btn:hover { background: #e68a00; }
     </style>
 </head>
 <body>
@@ -45,14 +56,18 @@
     <div id="login-box">
         <h2>商家发货台登录</h2>
         <input type="text" id="username" placeholder="请输入商家账号">
-        <input type="password" id="password" placeholder="请输入密码">
+        <input type="password" id="password" placeholder="密码">
         <button onclick="login()">登录</button>
     </div>
 
     <div id="merchant-panel">
         <div class="header">
             <h1>卡片制作与发货台</h1>
-            <button onclick="loadData()">刷新订单</button>
+            <div class="header-actions">
+                <!-- 全局背面图下载 -->
+                <a href="/assets_print/bg2_300ppi.png" target="_blank" download class="btn-back">⬇️ 下载统一背面图</a>
+                <button onclick="loadData()">刷新订单</button>
+            </div>
         </div>
 
         <table>
@@ -98,6 +113,7 @@
         }
 
         async function loadData() {
+            // 商家只能看到已确认（status=1）或已发货（status=2）的订单
             const { data, error } = await supabaseClient.from('players').select('*').in('status', [1, 2]).order('id');
             if (error) return alert("获取数据失败");
 
@@ -123,12 +139,16 @@
 
                 let actionHtml = '<div class="btn-group-vertical">';
                 
+                // 正面图下载
                 if (p.image_url) {
-                    actionHtml += `<a href="${p.image_url}" target="_blank" class="download-btn" download>下载高清图</a>`;
+                    actionHtml += `<a href="${p.image_url}" target="_blank" class="download-btn" download>下载正面图</a>`;
                 }
                 
+                // 背面图下载（提示商家这是默认统一的）
+                actionHtml += `<a href="/assets_print/bg2_300ppi.png" target="_blank" class="download-back-btn" download>背面图(默认)</a>`;
+
+                // 填单号
                 if (p.status === 1) {
-                    // 使用 p.id 唯一主键来提交更新，不再依赖手机号
                     actionHtml += `
                         <input type="text" id="company-${p.id}" class="ship-input" placeholder="快递公司">
                         <input type="text" id="no-${p.id}" class="ship-input" placeholder="快递单号">
