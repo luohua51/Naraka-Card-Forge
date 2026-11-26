@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 移动端必须的 meta 标签，防止页面被缩小 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>定制我的赛事纪念卡</title>
     <script src="/js/supabase.js"></script>
     <script src="/js/html2canvas.min.js"></script>
@@ -10,7 +11,6 @@
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
         .container { display: flex; gap: 60px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
         
-        /* 加上了缓慢出现的效果 */
         .controls { 
             width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); margin: 0 auto; border: 1px solid #333;
             animation: fadeIn 0.6s ease-in-out;
@@ -30,18 +30,23 @@
         .data-row-input label { width: 70px; font-size: 13px; color: #ccc; margin: 0; cursor: pointer; }
         .data-row-input input[type="text"] { flex: 1; padding: 8px; font-size: 13px; margin: 0; }
         .data-row-input input[type="text"]:disabled { background: #222; color: #555; cursor: not-allowed; border-color: #333; }
+        
         .btn-group { display: flex; gap: 10px; margin-top: 25px; }
         .btn-draft { flex: 1; padding: 15px; background: #444; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; }
         .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; transition: background 0.3s; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
         .btn-submit:disabled { background: #661111; cursor: not-allowed; }
         
         .preview-container { flex: 1; min-width: 650px; display: flex; flex-direction: column; align-items: center; gap: 20px; animation: fadeIn 0.8s ease-in-out; }
-        .preview-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.8); border-radius: 12px; transform: scale(0.65); transform-origin: top left; margin-right: -448px; margin-bottom: -282px; transition: transform 0.3s ease; }
+        
+        /* 预览区容器，尺寸由 JS 动态计算 */
+        .preview-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.8); border-radius: 12px; transition: transform 0.3s ease; }
+        
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
         #mask-img { z-index: 3; }
         #logo-img { z-index: 4; position: absolute; top: 40px; left: 50px; width: 200px; height: auto; }
+        
         .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
         .tag { font-size: 22px; color: #ff3333; font-weight: 900; font-style: italic; letter-spacing: 2px; margin-bottom: 5px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
         .nickname { font-size: 56px; font-weight: 900; font-style: normal; text-shadow: 3px 3px 6px rgba(0,0,0,0.9); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
@@ -50,16 +55,56 @@
         .data-item { display: none; min-width: 180px; }
         .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
         .data-item .value { font-size: 32px; font-weight: 900; font-style: normal; text-shadow: 2px 2px 5px rgba(0,0,0,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
         .back-preview-wrapper { position: relative; width: 100%; max-width: 832px; margin-top: -40px;}
         .back-label { font-size: 14px; color: #888; margin-bottom: 10px; font-style: italic; }
-        .back-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; border-radius: 12px; transform: scale(0.65); transform-origin: top left; margin-bottom: -282px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        @media (max-width: 1100px) { .container { flex-direction: column; align-items: center; gap: 20px;} .preview-container { min-width: 100%; align-items: flex-start; overflow-x: hidden; } .back-preview-wrapper { margin-top: -100px; } }
+        .back-area { position: relative; width: 1280px; height: 808px; background: #000; overflow: hidden; border-radius: 12px; transform-origin: top center; transition: transform 0.3s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        /* 全屏加载遮罩 */
+        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #121212; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; }
+        .loader-spinner { border: 4px solid #333; border-top: 4px solid #ff3333; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #loading-text { font-size: 16px; color: #aaa; letter-spacing: 1px; }
+
+        /* ================= 移动端竖屏专属适配 ================= */
+        @media (max-width: 1100px) {
+            body { padding: 10px 10px 80px 10px; /* 底部留出空间给悬浮按钮 */ }
+            .container { flex-direction: column-reverse; gap: 0; }
+            
+            /* 预览区吸顶 */
+            .preview-container { 
+                position: sticky; top: 0; z-index: 100; 
+                width: 100%; min-width: 100%;
+                background: #121212; 
+                padding-top: 15px; padding-bottom: 15px;
+                border-bottom: 1px solid #333;
+            }
+            
+            /* 隐藏背面图，手机端不展示 */
+            .back-preview-wrapper { display: none !important; }
+            
+            /* 表单区域 */
+            .controls { width: 100%; max-width: 100%; margin-top: 15px; box-shadow: none; border: none; background: transparent; padding: 0 10px; }
+            
+            /* 按钮组固定在底部 */
+            .btn-group { 
+                position: fixed; bottom: 0; left: 0; width: 100%; 
+                background: #1a1a1a; padding: 15px; margin: 0; z-index: 200; 
+                box-shadow: 0 -4px 10px rgba(0,0,0,0.5); box-sizing: border-box;
+            }
+            
+            .preview-area { box-shadow: 0 4px 15px rgba(0,0,0,0.5); border-radius: 8px; }
+        }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <!-- 加了 id 方便恢复 -->
+<div id="loading-overlay">
+    <div class="loader-spinner"></div>
+    <div id="loading-text">正在预加载资源，请稍后... (0%)</div>
+</div>
+
+<div class="container" id="main-container" style="display: none;">
     <div class="controls" id="control-panel">
         <h3>定制你的专属卡片</h3>
         
@@ -140,11 +185,6 @@
                 <input type="text" id="val-date" maxlength="10" placeholder="如: 2023/08" oninput="updatePreview()" disabled>
             </div>
         </div>
-        
-        <div class="btn-group">
-            <button class="btn-draft" onclick="submitData(true)" id="btnDraft">暂存草稿</button>
-            <button class="btn-submit" onclick="submitData(false)" id="btnSubmit">确认终版</button>
-        </div>
     </div>
 
     <div class="preview-container" id="preview-panel">
@@ -180,6 +220,12 @@
     </div>
 </div>
 
+<!-- 移动端按钮在底部 -->
+<div class="btn-group" id="action-buttons" style="display: none;">
+    <button class="btn-draft" onclick="submitData(true)" id="btnDraft">暂存草稿</button>
+    <button class="btn-submit" onclick="submitData(false)" id="btnSubmit">确认终版</button>
+</div>
+
 <script>
     const supabaseUrl = 'https://rgeavwuulxfmjtszpedh.supabase.co';
     const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZWF2d3V1bHhmbWp0c3pwZWRoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NzYwOTMsImV4cCI6MjExMTI1MjA5M30.we3ysgKkjsPo_51bEl1sgzEk2Bn3Om7l1fB7H3mdFEs';
@@ -193,10 +239,45 @@
         'date':   { label: '注册时间 / REG.DATE', inputId: 'val-date',   chkId: 'chk-date' }
     };
 
-    window.onload = function() {
+    // 动态缩放适配函数
+    function updateScale() {
+        const area = document.getElementById('card-dom');
+        const backArea = document.querySelector('.back-area');
+        const isMobile = window.innerWidth <= 1100;
+        
+        let scale = 0.65; // PC端默认
+        if (isMobile) {
+            // 手机上占满屏幕宽度 95%
+            scale = (window.innerWidth * 0.95) / 1280; 
+        }
+
+        const applyStyle = (el) => {
+            if (!el) return;
+            el.style.transform = `scale(${scale})`;
+            el.style.transformOrigin = 'top center'; // 以顶部中心缩放
+            // 消除元素本身占据的多余高度
+            el.style.marginBottom = `${808 * (scale - 1)}px`; 
+        };
+
+        applyStyle(area);
+        applyStyle(backArea);
+    }
+
+    window.addEventListener('resize', updateScale);
+
+    window.onload = async function() {
         const currentUser = JSON.parse(localStorage.getItem('user'));
         if (!currentUser) { window.location.href = '/index.html'; return; }
         if (currentUser.status > 0) { alert("已锁定，不能修改"); window.location.href = '/status.html'; return; }
+
+        // 动态调整尺寸
+        updateScale();
+
+        const heroSelect = document.getElementById('input-hero');
+        const imagesToPreload = Array.from(heroSelect.options).map(opt => `/assets/heroes/${encodeURIComponent(opt.value)}`);
+        imagesToPreload.push('/assets/bg.webp', '/assets/mark.webp', '/assets/logo.webp', '/assets/bg2.webp');
+
+        await preloadImages(imagesToPreload);
 
         if (currentUser.nickname) document.getElementById('input-nickname').value = currentUser.nickname;
         if (currentUser.game_uid) document.getElementById('input-uid').value = currentUser.game_uid;
@@ -221,7 +302,48 @@
             }
         }
         updatePreview();
+
+        // 加载完成后显示按钮
+        document.getElementById('action-buttons').style.display = 'flex';
     };
+
+    function preloadImages(urls) {
+        return new Promise((resolve) => {
+            let loadedCount = 0;
+            const totalCount = urls.length;
+            const loadingText = document.getElementById('loading-text');
+            const overlay = document.getElementById('loading-overlay');
+            const mainContainer = document.getElementById('main-container');
+
+            if (totalCount === 0) {
+                overlay.style.display = 'none';
+                mainContainer.style.display = 'flex';
+                return resolve();
+            }
+
+            urls.forEach(url => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous'; 
+                const onComplete = () => {
+                    loadedCount++;
+                    const percent = Math.floor((loadedCount / totalCount) * 100);
+                    loadingText.innerText = `正在预加载资源，请稍后... (${percent}%)`;
+
+                    if (loadedCount === totalCount) {
+                        overlay.style.opacity = '0';
+                        setTimeout(() => {
+                            overlay.style.display = 'none';
+                            mainContainer.style.display = 'flex';
+                            resolve();
+                        }, 500); 
+                    }
+                };
+                img.onload = onComplete;
+                img.onerror = onComplete; 
+                img.src = url;
+            });
+        });
+    }
 
     function handleCheckboxChange(type) {
         const checkedBoxes = document.querySelectorAll('.data-chk:checked');
@@ -244,7 +366,6 @@
 
         const heroFile = document.getElementById('input-hero').value;
         const heroImg = document.getElementById('hero-img');
-        // 增加换图时的平滑过渡
         heroImg.style.opacity = 0.5;
         heroImg.src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
         setTimeout(() => { heroImg.style.opacity = 1; }, 100);
@@ -269,14 +390,12 @@
         });
     }
 
-    // 核心恢复UI的函数
     function restoreUI() {
         document.getElementById('control-panel').style.display = 'block';
         document.getElementById('back-panel').style.display = 'block';
+        // 恢复尺寸
+        updateScale();
         const area = document.getElementById('card-dom');
-        area.style.transform = 'scale(0.65)';
-        area.style.marginRight = '-448px';
-        area.style.marginBottom = '-282px';
         area.style.boxShadow = '0 15px 50px rgba(0,0,0,0.8)';
         area.style.borderRadius = '12px';
         document.getElementById('btnSubmit').innerText = "确认终版";
@@ -318,6 +437,7 @@
                 document.getElementById('back-panel').style.display = 'none';
                 
                 const area = document.getElementById('card-dom');
+                // 截图前强行重置为 1:1
                 area.style.transform = 'scale(1)';
                 area.style.margin = '0';
                 area.style.boxShadow = 'none';
@@ -336,12 +456,11 @@
             } catch (err) {
                 console.error("截图或上传报错:", err);
                 alert("生成/上传图片失败，请重试");
-                restoreUI(); // 报错恢复页面
+                restoreUI();
                 return;
             }
         }
 
-        // 准备更新数据库
         const updateData = {
             nickname, hero, game_uid,
             data_type1: data1?.type || null, data_val1: data1?.val || null,
@@ -351,11 +470,9 @@
         if(imageUrl) updateData.image_url = imageUrl;
 
         try {
-            // 执行更新
             const { error } = await supabaseClient.from('players').update(updateData).eq('phone', currentUser.phone);
             if (error) throw error;
             
-            // 成功逻辑
             if (isDraft) {
                 alert("草稿保存成功！");
                 currentUser.nickname = nickname; currentUser.hero = hero; currentUser.game_uid = game_uid;
@@ -370,7 +487,7 @@
         } catch (dbError) {
             console.error("数据库报错详情:", dbError);
             alert("保存到数据库失败，请按 F12 查看控制台红字。");
-            restoreUI(); // 报错恢复页面
+            restoreUI();
         }
     }
 </script>
