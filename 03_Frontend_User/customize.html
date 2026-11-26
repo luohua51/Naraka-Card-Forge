@@ -79,7 +79,7 @@
             transform: rotateY(180deg);
         }
 
-        /* ================= 正面排版 ================= */
+        /* ================= 正面排版 (已修复变糊问题) ================= */
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
@@ -87,14 +87,16 @@
         #logo-img { z-index: 4; position: absolute; top: 20px; left: 25px; width: 100px; height: auto; }
         
         .text-layer { z-index: 5; position: absolute; left: 25px; bottom: 30px; width: 300px; }
-        .tag { font-size: 11px; color: #ff3333; font-weight: 900; font-style: italic; letter-spacing: 1px; margin-bottom: 3px; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
-        .nickname { font-size: 28px; font-weight: 900; font-style: normal; text-shadow: 2px 2px 3px rgba(0,0,0,0.9); margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
-        .uid { font-size: 12px; color: #fff; font-weight: 600; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.9); letter-spacing: 0.5px; }
+        
+        /* 去除了造成 bug 的阴影，降低了字重，增加了间距 */
+        .tag { font-size: 11px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 1px; margin-bottom: 3px; }
+        .nickname { font-size: 28px; font-weight: bold; font-style: normal; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 1px; }
+        .uid { font-size: 12px; color: #fff; font-weight: normal; margin-bottom: 20px; letter-spacing: 0.5px; }
         
         .data-display-row { display: flex; gap: 20px; }
         .data-item { display: none; min-width: 90px; }
-        .data-item .label { font-size: 8px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 1px; letter-spacing: 0.5px; text-shadow: 1px 1px 1.5px rgba(0,0,0,0.8); }
-        .data-item .value { font-size: 16px; font-weight: 900; font-style: normal; text-shadow: 1px 1px 2.5px rgba(0,0,0,0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .data-item .label { font-size: 8px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 1px; letter-spacing: 0.5px; }
+        .data-item .value { font-size: 16px; font-weight: bold; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px; }
 
         /* ================= 全屏加载遮罩 ================= */
         #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #121212; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; }
@@ -473,9 +475,7 @@
                 await new Promise(r => setTimeout(r, 900)); 
                 document.getElementById('back-panel').style.display = 'none';
 
-                // ==========================================
-                // 🔥 偷梁换柱：把网页上的小图，换成 print 里的高清大图
-                // ==========================================
+                // 偷梁换柱：换成高清图
                 const heroFile = document.getElementById('input-hero').value; 
                 const printHeroFile = heroFile.replace('.webp', '.png'); 
                 
@@ -484,13 +484,11 @@
                 const maskImg = document.getElementById('mask-img');
                 const logoImg = document.getElementById('logo-img');
 
-                // 换装（注意你的bg_print和bg2_print真实名称）
                 bgImg.src = '/assets_print/bg_300dpi.png';
                 heroImg.src = `/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`;
-                maskImg.src = '/assets/mark.webp'; // print里没有高清遮罩，直接用原图
-                logoImg.src = '/assets/logo.webp'; // print里没有高清logo，直接用原图
+                maskImg.src = '/assets/mark.webp'; 
+                logoImg.src = '/assets/logo.webp'; 
 
-                // 强制等待高清图片下载解码完毕
                 await Promise.all([
                     bgImg.decode().catch(() => {}),
                     heroImg.decode().catch(() => {}),
@@ -498,13 +496,24 @@
                     logoImg.decode().catch(() => {})
                 ]);
 
-                // 截图
                 const area = document.getElementById('card-dom');
-                const canvas = await html2canvas(area, { scale: 3, useCORS: true, allowTaint: false });
+                
+                // 临时去掉圆角防止白边
+                const originalRadius = area.style.borderRadius;
+                area.style.borderRadius = '0';
+
+                const canvas = await html2canvas(area, { 
+                    scale: 3, 
+                    useCORS: true, 
+                    allowTaint: false,
+                    backgroundColor: '#000000' // 强制黑底防止透明
+                });
+
+                area.style.borderRadius = originalRadius;
+
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 const fileName = `card_${currentUser.player_id}_${Date.now()}.png`;
 
-                // 上传
                 const { error: uploadError } = await supabaseClient.storage.from('card-images').upload(fileName, blob, { contentType: 'image/png' });
                 if (uploadError) throw uploadError;
 
