@@ -10,12 +10,12 @@
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; justify-content: center; padding: 40px 20px; margin: 0; }
         .container { display: flex; gap: 50px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
         
-        /* ================= 左侧控制台 ================= */
+        /* 左侧控制台 */
         .controls { width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 1px solid #333; flex-shrink: 0; }
         .controls h3 { margin-top: 0; color: #ff3333; font-style: italic; letter-spacing: 1px;}
         .form-group { margin-bottom: 18px; }
         .form-group label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; color: #aaa; }
-        .form-group input, .form-group select { width: 100%; padding: 12px; background: #333; border: 1px solid #444; color: white; border-radius: 4px; outline: none; box-sizing: border-box; font-size: 14px; transition: border 0.3s ease; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; background: #333; border: 1px solid #444; color: white; border-radius: 4px; outline: none; box-sizing: border-box; font-size: 14px; }
         .form-group input:focus, .form-group select:focus { border-color: #ff3333; }
         .query-link { color: #4da6ff; text-decoration: none; font-size: 12px; background: rgba(77, 166, 255, 0.1); padding: 2px 6px; border-radius: 4px; }
         
@@ -32,7 +32,7 @@
         .btn-submit { flex: 2; padding: 15px; background: #ff3333; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 10px rgba(255, 51, 51, 0.3); }
         .btn-submit:disabled { background: #661111; cursor: not-allowed; }
         
-        /* ================= 右侧预览区 ================= */
+        /* 右侧预览区 */
         .preview-wrapper { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 450px; }
         .flip-hint { color: #888; font-size: 14px; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; }
         .flip-container { perspective: 1000px; cursor: pointer; width: 1280px; height: 808px; position: relative; }
@@ -50,19 +50,32 @@
         .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
         .tag { font-size: 22px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 2px; margin-bottom: 6px; }
         .nickname { font-size: 56px; font-weight: bold; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 2px; }
-        .uid { font-size: 24px; color: #fff; margin-bottom: 40px; letter-spacing: 1px; }
+        
+        .uid { font-size: 24px; color: #fff; margin-bottom: 10px; letter-spacing: 1px; } /* 减小了下边距 */
+        
+        /* 新增：编号样式 */
+        .serial-number {
+            font-size: 20px;
+            color: #ff3333; /* 红色更显眼 */
+            font-weight: bold;
+            font-style: italic;
+            letter-spacing: 2px;
+            margin-bottom: 30px; /* 和下方数据拉开距离 */
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
         .data-display-row { display: flex; gap: 40px; }
         .data-item { display: none; min-width: 180px; }
         .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; }
         .data-item .value { font-size: 32px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        /* ================= 全屏加载遮罩 ================= */
+        /* 遮罩层 */
         #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 18, 18, 0.9); z-index: 9999; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
         .loader-spinner { border: 4px solid #333; border-top: 4px solid #ff3333; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         #loading-text { font-size: 18px; color: #fff; font-weight: bold; text-align: center; }
 
-        /* ================= 收货地址弹窗 ================= */
+        /* 地址弹窗 */
         #address-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 10000; display: none; justify-content: center; align-items: center; backdrop-filter: blur(8px); }
         .modal-content { background: #222; padding: 30px; border-radius: 12px; width: 100%; max-width: 400px; border: 1px solid #444; box-shadow: 0 10px 40px rgba(0,0,0,0.9); }
         .modal-content h3 { color: #ff3333; margin-top: 0; font-style: italic; margin-bottom: 20px; text-align: center;}
@@ -75,7 +88,7 @@
         .btn-cancel { background: #444; color: #fff; }
         .btn-confirm { background: #ff3333; color: #fff; }
 
-        /* ================= 移动端适配 ================= */
+        /* 移动端适配 */
         @media (max-width: 1400px) {
             body { padding: 10px 10px 80px 10px; }
             .container { flex-direction: column; gap: 20px; }
@@ -92,7 +105,6 @@
     <div id="loading-text">正在生成印刷级高清图，请稍候...</div>
 </div>
 
-<!-- 弹窗：收集收货地址 -->
 <div id="address-modal">
     <div class="modal-content">
         <h3>填写收货信息</h3>
@@ -214,6 +226,10 @@
                         <div class="tag">选手 / PLAYER</div>
                         <div class="nickname" id="show-nickname">未填写</div>
                         <div class="uid" id="show-uid">UID: 未填写</div>
+                        
+                        <!-- 新增：编号位置 -->
+                        <div class="serial-number" id="show-serial">NO. ---</div>
+
                         <div class="data-display-row">
                             <div class="data-item" id="preview-data-1">
                                 <div class="label" id="label-1">LABEL</div>
@@ -248,7 +264,7 @@
         'date':   { label: '注册时间 / REG.DATE', inputId: 'val-date',   chkId: 'chk-date' }
     };
 
-    let tempImageUrl = null; // 暂存图片链接
+    let tempImageUrl = null;
 
     function toggleFlip() { document.getElementById('card-flip').classList.toggle('flipped'); }
 
@@ -273,6 +289,9 @@
         if (currentUser.status > 0) { alert("已锁定，不能修改"); window.location.href = '/status.html'; return; }
 
         updateScale();
+
+        // 绑定专属编号
+        document.getElementById('show-serial').innerText = "NO. " + currentUser.player_id;
 
         if (currentUser.nickname) document.getElementById('input-nickname').value = currentUser.nickname;
         if (currentUser.game_uid) document.getElementById('input-uid').value = currentUser.game_uid;
@@ -377,10 +396,8 @@
         restoreUI();
     }
 
-    // 第一步：确认终版（生成图片，不提交数据库，弹出地址框）
     async function submitData(isDraft) {
         if(isDraft) {
-            // 暂存逻辑
             if(!confirm("暂存将保存当前编辑进度，但不生成最终图片。确认暂存吗？")) return;
             await saveToDatabase(true, null);
             return;
@@ -448,7 +465,6 @@
             const { data: publicUrlData } = await supabaseClient.storage.from('card-images').getPublicUrl(fileName);
             tempImageUrl = publicUrlData.publicUrl;
 
-            // 图片生成成功，隐藏加载遮罩，弹出地址收集框
             document.getElementById('loading-overlay').style.display = 'none';
             document.getElementById('address-modal').style.display = 'flex';
 
@@ -459,7 +475,6 @@
         }
     }
 
-    // 第二步：在弹窗中确认地址，并最终提交
     async function confirmFinalSubmit() {
         const receiver = document.getElementById('input-receiver').value.trim();
         const receiver_phone = document.getElementById('input-receiver-phone').value.trim();
@@ -467,7 +482,6 @@
 
         if(!receiver || !receiver_phone || !address) return alert("请完整填写收件人、电话和详细地址！");
 
-        // 按钮转圈防连点
         const btn = document.querySelector('.btn-confirm');
         btn.innerText = "正在提交...";
         btn.disabled = true;
@@ -480,7 +494,6 @@
         });
     }
 
-    // 统一的数据库保存函数
     async function saveToDatabase(isDraft, extraData) {
         const nickname = document.getElementById('input-nickname').value;
         const game_uid = document.getElementById('input-uid').value;

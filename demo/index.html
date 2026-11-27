@@ -4,30 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>赛事纪念卡定制 - 演示版 (Demo)</title>
-    <!-- 引入截图库 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         body { font-family: "Microsoft YaHei", sans-serif; background-color: #121212; color: #fff; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
         
-        /* 免责声明横幅 */
-        .disclaimer-banner {
-            width: 100%; max-width: 1400px;
-            background: rgba(255, 51, 51, 0.15);
-            border: 1px solid #ff3333;
-            color: #ff9999;
-            padding: 12px 20px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 14px;
-            line-height: 1.5;
-            text-align: center;
-            box-sizing: border-box;
-        }
+        .disclaimer-banner { width: 100%; max-width: 1400px; background: rgba(255, 51, 51, 0.15); border: 1px solid #ff3333; color: #ff9999; padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; line-height: 1.5; text-align: center; box-sizing: border-box; }
         .disclaimer-banner strong { color: #ff3333; }
 
         .container { display: flex; gap: 50px; max-width: 1400px; width: 100%; flex-wrap: wrap; align-items: flex-start; }
         
-        /* 左侧控制台 */
         .controls { width: 340px; background: #222; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border: 1px solid #333; flex-shrink: 0; }
         .controls h3 { margin-top: 0; color: #ff3333; font-style: italic; letter-spacing: 1px;}
         .form-group { margin-bottom: 18px; }
@@ -48,7 +33,6 @@
         .btn-submit:hover { background: #cc0000; }
         .btn-submit:disabled { background: #661111; cursor: not-allowed; }
         
-        /* 右侧预览区 */
         .preview-wrapper { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 450px; }
         .flip-hint { color: #888; font-size: 14px; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; }
         .flip-container { perspective: 1000px; cursor: pointer; width: 1280px; height: 808px; position: relative; }
@@ -57,7 +41,6 @@
         .card-face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8); background: #000; }
         .card-back { transform: rotateY(180deg); }
 
-        /* 排版 */
         .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
         #bg-img { z-index: 1; }
         #hero-img { z-index: 2; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s ease; }
@@ -67,23 +50,32 @@
         .text-layer { z-index: 5; position: absolute; left: 50px; bottom: 60px; width: 600px; }
         .tag { font-size: 22px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 2px; margin-bottom: 6px; }
         .nickname { font-size: 56px; font-weight: bold; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 2px; }
-        .uid { font-size: 24px; color: #fff; margin-bottom: 40px; letter-spacing: 1px; }
+        .uid { font-size: 24px; color: #fff; margin-bottom: 10px; letter-spacing: 1px; }
+        
+        /* 新增：编号样式 */
+        .serial-number {
+            font-size: 20px;
+            color: #ff3333;
+            font-weight: bold;
+            font-style: italic;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
         .data-display-row { display: flex; gap: 40px; }
         .data-item { display: none; min-width: 180px; }
         .data-item .label { font-size: 16px; color: #ff3333; font-weight: bold; font-style: italic; margin-bottom: 2px; }
         .data-item .value { font-size: 32px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        /* 全屏加载遮罩 */
         #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(18, 18, 18, 0.9); z-index: 9999; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
         .loader-spinner { border: 4px solid #333; border-top: 4px solid #ff3333; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 20px; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         #loading-text { font-size: 18px; color: #fff; font-weight: bold; text-align: center; }
 
-        /* 结果弹窗 */
         #result-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); z-index: 10000; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(10px); padding: 20px; box-sizing: border-box; }
         .result-content { background: #222; padding: 25px; border-radius: 12px; max-width: 900px; width: 100%; text-align: center; border: 1px solid #444; }
         .result-content h3 { color: #ff3333; margin-top: 0; margin-bottom: 10px; font-style: italic; }
-        
         .print-tip { color: #4da6ff; font-size: 14px; margin-bottom: 15px; background: rgba(77, 166, 255, 0.1); display: inline-block; padding: 6px 15px; border-radius: 20px; border: 1px solid rgba(77, 166, 255, 0.3);}
         .result-content img { width: 100%; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); margin-bottom: 20px; }
         .result-btns { display: flex; justify-content: center; gap: 15px; }
@@ -91,7 +83,6 @@
         .btn-close { background: #444; color: #fff; }
         .btn-download { background: #28a745; color: #fff; }
 
-        /* 移动端适配 */
         @media (max-width: 1400px) {
             .container { flex-direction: column; gap: 20px; }
             .preview-wrapper { position: sticky; top: 0; z-index: 100; width: 100%; background: #121212; padding: 15px 0; border-bottom: 1px solid #333; }
@@ -102,7 +93,6 @@
 </head>
 <body>
 
-<!-- 免责声明 -->
 <div class="disclaimer-banner">
     <strong>⚠️ 玩家自建演示工具声明：</strong><br>
     本页面为纯前端排版演示工具，由玩家社区自发制作。本系统 <strong>不售卖任何实体商品、不提供代工代印服务、不用于任何商业盈利</strong>。<br>
@@ -114,12 +104,10 @@
     <div id="loading-text">正在拉取超清原图并渲染，请稍候...</div>
 </div>
 
-<!-- 结果弹窗 -->
 <div id="result-modal">
     <div class="result-content">
         <h3>✨ 预览图生成成功</h3>
         <div class="print-tip">💡 已为你生成超清图源，实际制作实体 NFC 纪念卡时效果将与此一致</div>
-        
         <img id="result-image" src="" alt="生成结果">
         <div class="result-btns">
             <button class="btn-close" onclick="document.getElementById('result-modal').style.display='none'">返回修改</button>
@@ -129,7 +117,6 @@
 </div>
 
 <div class="container">
-    <!-- 左侧控制台 -->
     <div class="controls">
         <h3>定制你的专属卡片</h3>
         
@@ -213,7 +200,6 @@
         </div>
     </div>
 
-    <!-- 右侧预览区 -->
     <div class="preview-wrapper">
         <div class="flip-hint">👆 点击卡片可以翻面查看背面哦</div>
         <div class="flip-container" id="card-flip" onclick="toggleFlip()">
@@ -228,6 +214,10 @@
                         <div class="tag">选手 / PLAYER</div>
                         <div class="nickname" id="show-nickname">未填写</div>
                         <div class="uid" id="show-uid">UID: 未填写</div>
+                        
+                        <!-- 新增：Demo 专属编号 -->
+                        <div class="serial-number" id="show-serial">NO. DEMO-001</div>
+
                         <div class="data-display-row">
                             <div class="data-item" id="preview-data-1">
                                 <div class="label" id="label-1">LABEL</div>
@@ -322,7 +312,6 @@
         });
     }
 
-    // 将网络图片转换为 Base64，防止污染画布
     async function getBase64Image(url) {
         try {
             const response = await fetch(url);
@@ -357,7 +346,6 @@
             flipContainer.style.marginBottom = '0';
             flipContainer.style.marginRight = '0';
 
-            // 1. 偷梁换柱：拉取 print 里的超清图
             const heroFile = document.getElementById('input-hero').value; 
             const printHeroFile = heroFile.replace('.webp', '.png'); 
             
@@ -372,7 +360,6 @@
             if (baseBg) bgImgDom.src = baseBg;
             if (baseHero) heroImgDom.src = baseHero;
 
-            // 等图片加载进 DOM
             await new Promise(r => setTimeout(r, 300));
 
             const area = document.getElementById('card-dom');
@@ -381,13 +368,11 @@
 
             const canvas = await html2canvas(area, { scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#000000' });
             
-            // 恢复原样
             area.style.borderRadius = originalRadius;
             flipContainer.style.transform = originalTransform;
             flipContainer.style.marginBottom = originalMarginBottom;
             flipContainer.style.marginRight = originalMarginRight;
             
-            // 把网页上的图换回小图，防止卡顿
             bgImgDom.src = '/assets/bg.webp';
             heroImgDom.src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
 
@@ -398,7 +383,6 @@
         } catch (err) {
             console.error(err);
             alert("生成图片失败：" + err.message);
-            // 保险起见，刷新页面恢复状态
             window.location.reload();
         } finally {
             document.getElementById('loading-overlay').style.display = 'none';
