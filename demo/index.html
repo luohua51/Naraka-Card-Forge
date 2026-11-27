@@ -81,8 +81,10 @@
 
         /* 结果弹窗 */
         #result-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); z-index: 10000; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(10px); padding: 20px; box-sizing: border-box; }
-        .result-content { background: #222; padding: 20px; border-radius: 12px; max-width: 900px; width: 100%; text-align: center; border: 1px solid #444; }
-        .result-content h3 { color: #ff3333; margin-top: 0; font-style: italic; }
+        .result-content { background: #222; padding: 25px; border-radius: 12px; max-width: 900px; width: 100%; text-align: center; border: 1px solid #444; }
+        .result-content h3 { color: #ff3333; margin-top: 0; margin-bottom: 10px; font-style: italic; }
+        
+        .print-tip { color: #4da6ff; font-size: 14px; margin-bottom: 15px; background: rgba(77, 166, 255, 0.1); display: inline-block; padding: 6px 15px; border-radius: 20px; border: 1px solid rgba(77, 166, 255, 0.3);}
         .result-content img { width: 100%; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); margin-bottom: 20px; }
         .result-btns { display: flex; justify-content: center; gap: 15px; }
         .result-btns button { padding: 12px 25px; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
@@ -109,13 +111,15 @@
 
 <div id="loading-overlay">
     <div class="loader-spinner"></div>
-    <div id="loading-text">正在生成预览图，请稍候...</div>
+    <div id="loading-text">正在拉取超清原图并渲染，请稍候...</div>
 </div>
 
 <!-- 结果弹窗 -->
 <div id="result-modal">
     <div class="result-content">
         <h3>✨ 预览图生成成功</h3>
+        <div class="print-tip">💡 已为你生成超清图源，实际制作实体 NFC 纪念卡时效果将与此一致</div>
+        
         <img id="result-image" src="" alt="生成结果">
         <div class="result-btns">
             <button class="btn-close" onclick="document.getElementById('result-modal').style.display='none'">返回修改</button>
@@ -215,7 +219,6 @@
         <div class="flip-container" id="card-flip" onclick="toggleFlip()">
             <div class="flip-inner">
                 <div class="card-face card-front" id="card-dom">
-                    <!-- 核心修改：全部改用 /assets/ 指向 02_Assets/img_web -->
                     <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
                     <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
                     <img src="/assets/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
@@ -297,10 +300,7 @@
         const heroFile = document.getElementById('input-hero').value;
         const heroImg = document.getElementById('hero-img');
         heroImg.style.opacity = 0.5;
-        
-        // 核心修改：JS 动态加载英雄图片也改用 /assets/
         heroImg.src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
-        
         setTimeout(() => { heroImg.style.opacity = 1; }, 100);
 
         const checkedBoxes = document.querySelectorAll('.data-chk:checked');
@@ -322,6 +322,23 @@
         });
     }
 
+    // 将网络图片转换为 Base64，防止污染画布
+    async function getBase64Image(url) {
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`加载失败: ${url}`);
+            const blob = await response.blob();
+            return await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        } catch (e) {
+            return null; 
+        }
+    }
+
     async function generateDemoImage() {
         const btn = document.getElementById('btnSubmit');
         btn.disabled = true;
@@ -340,16 +357,39 @@
             flipContainer.style.marginBottom = '0';
             flipContainer.style.marginRight = '0';
 
+            // 1. 偷梁换柱：拉取 print 里的超清图
+            const heroFile = document.getElementById('input-hero').value; 
+            const printHeroFile = heroFile.replace('.webp', '.png'); 
+            
+            const [baseBg, baseHero] = await Promise.all([
+                getBase64Image('/assets_print/bg_300dpi.png'),
+                getBase64Image(`/assets_print/heroes_print/${encodeURIComponent(printHeroFile)}`)
+            ]);
+
+            const bgImgDom = document.getElementById('bg-img');
+            const heroImgDom = document.getElementById('hero-img');
+
+            if (baseBg) bgImgDom.src = baseBg;
+            if (baseHero) heroImgDom.src = baseHero;
+
+            // 等图片加载进 DOM
+            await new Promise(r => setTimeout(r, 300));
+
             const area = document.getElementById('card-dom');
             const originalRadius = area.style.borderRadius;
             area.style.borderRadius = '0';
 
             const canvas = await html2canvas(area, { scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#000000' });
             
+            // 恢复原样
             area.style.borderRadius = originalRadius;
             flipContainer.style.transform = originalTransform;
             flipContainer.style.marginBottom = originalMarginBottom;
             flipContainer.style.marginRight = originalMarginRight;
+            
+            // 把网页上的图换回小图，防止卡顿
+            bgImgDom.src = '/assets/bg.webp';
+            heroImgDom.src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
 
             generatedDataUrl = canvas.toDataURL('image/png');
             document.getElementById('result-image').src = generatedDataUrl;
@@ -358,6 +398,8 @@
         } catch (err) {
             console.error(err);
             alert("生成图片失败：" + err.message);
+            // 保险起见，刷新页面恢复状态
+            window.location.reload();
         } finally {
             document.getElementById('loading-overlay').style.display = 'none';
             btn.disabled = false;
