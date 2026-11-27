@@ -51,18 +51,9 @@
         .tag { font-size: 22px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 2px; margin-bottom: 6px; }
         .nickname { font-size: 56px; font-weight: bold; margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; letter-spacing: 2px; }
         
-        .uid { font-size: 24px; color: #fff; margin-bottom: 10px; letter-spacing: 1px; } /* 减小了下边距 */
+        .uid { font-size: 24px; color: #fff; margin-bottom: 10px; letter-spacing: 1px; }
         
-        /* 新增：编号样式 */
-        .serial-number {
-            font-size: 20px;
-            color: #ff3333; /* 红色更显眼 */
-            font-weight: bold;
-            font-style: italic;
-            letter-spacing: 2px;
-            margin-bottom: 30px; /* 和下方数据拉开距离 */
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
-        }
+        .serial-number { font-size: 20px; color: #ff3333; font-weight: bold; font-style: italic; letter-spacing: 2px; margin-bottom: 30px; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
 
         .data-display-row { display: flex; gap: 40px; }
         .data-item { display: none; min-width: 180px; }
@@ -226,10 +217,7 @@
                         <div class="tag">选手 / PLAYER</div>
                         <div class="nickname" id="show-nickname">未填写</div>
                         <div class="uid" id="show-uid">UID: 未填写</div>
-                        
-                        <!-- 新增：编号位置 -->
                         <div class="serial-number" id="show-serial">NO. ---</div>
-
                         <div class="data-display-row">
                             <div class="data-item" id="preview-data-1">
                                 <div class="label" id="label-1">LABEL</div>
@@ -289,8 +277,6 @@
         if (currentUser.status > 0) { alert("已锁定，不能修改"); window.location.href = '/status.html'; return; }
 
         updateScale();
-
-        // 绑定专属编号
         document.getElementById('show-serial').innerText = "NO. " + currentUser.player_id;
 
         if (currentUser.nickname) document.getElementById('input-nickname').value = currentUser.nickname;
@@ -416,18 +402,11 @@
         document.getElementById('btnDraft').disabled = true;
 
         try {
-            document.getElementById('control-panel').style.opacity = '0';
-            document.getElementById('control-panel').style.pointerEvents = 'none';
-            document.querySelector('.flip-hint').style.display = 'none';
-            document.getElementById('card-flip').classList.remove('flipped');
-            await new Promise(r => setTimeout(r, 900)); 
-            document.getElementById('back-panel').style.display = 'none';
-
-            const flipContainer = document.getElementById('card-flip');
-            flipContainer.style.transform = 'none';
-            flipContainer.style.marginBottom = '0';
-            flipContainer.style.marginRight = '0';
-
+            // ==========================================
+            // 核心黑科技：离屏克隆截图法
+            // ==========================================
+            
+            // 1. 获取 print 高清图转 Base64
             const heroFile = document.getElementById('input-hero').value; 
             const printHeroFile = heroFile.replace('.webp', '.png'); 
             
@@ -438,20 +417,46 @@
                 getBase64Image('/assets/logo.webp')  
             ]);
 
-            if (baseBg) document.getElementById('bg-img').src = baseBg;
-            if (baseHero) document.getElementById('hero-img').src = baseHero;
-            if (baseMask) document.getElementById('mask-img').src = baseMask;
-            if (baseLogo) document.getElementById('logo-img').src = baseLogo;
+            // 2. 克隆前端显示的正面的 DOM
+            const originalArea = document.getElementById('card-dom');
+            const cloneArea = originalArea.cloneNode(true);
+            
+            // 3. 修改克隆节点的样式，放到屏幕外，且保持 1280x808 原生尺寸
+            cloneArea.style.position = 'fixed';
+            cloneArea.style.left = '-9999px';
+            cloneArea.style.top = '0';
+            cloneArea.style.width = '1280px';
+            cloneArea.style.height = '808px';
+            cloneArea.style.transform = 'none'; // 去掉所有缩放
+            cloneArea.style.borderRadius = '0'; 
+            cloneArea.style.boxShadow = 'none';
+            cloneArea.style.zIndex = '-1';
 
-            await new Promise(r => setTimeout(r, 300));
+            // 4. 替换克隆节点里的图片为高清图
+            if (baseBg) cloneArea.querySelector('#bg-img').src = baseBg;
+            if (baseHero) cloneArea.querySelector('#hero-img').src = baseHero;
+            if (baseMask) cloneArea.querySelector('#mask-img').src = baseMask;
+            if (baseLogo) cloneArea.querySelector('#logo-img').src = baseLogo;
 
-            const area = document.getElementById('card-dom');
-            const originalRadius = area.style.borderRadius;
-            area.style.borderRadius = '0';
+            // 5. 插入到页面中（此时用户看不见）
+            document.body.appendChild(cloneArea);
 
-            const canvas = await html2canvas(area, { scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#000000' });
-            area.style.borderRadius = originalRadius;
+            // 6. 等待图片加载完成
+            await new Promise(r => setTimeout(r, 500));
 
+            // 7. 对着克隆的独立 DOM 进行高清截图
+            const canvas = await html2canvas(cloneArea, { 
+                scale: 2, 
+                useCORS: true, 
+                allowTaint: false, 
+                backgroundColor: '#000000',
+                logging: false 
+            });
+            
+            // 8. 截图完毕，清理克隆节点
+            document.body.removeChild(cloneArea);
+
+            // 9. 上传
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
             if (!blob) throw new Error("Canvas 生成 Blob 失败");
 
