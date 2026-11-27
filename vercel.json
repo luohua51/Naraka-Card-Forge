@@ -5,7 +5,8 @@
     { "src": "02_Assets/img_web/**", "use": "@vercel/static" },
     { "src": "02_Assets/img_print/**", "use": "@vercel/static" },
     { "src": "04_Frontend_Admin/**", "use": "@vercel/static" },
-    { "src": "05_Frontend_Merchant/**", "use": "@vercel/static" }
+    { "src": "05_Frontend_Merchant/**", "use": "@vercel/static" },
+    { "src": "demo/**", "use": "@vercel/static" }
   ],
   "routes": [
     { "src": "/assets_print/(.*)", "dest": "/02_Assets/img_print/$1" },
@@ -14,6 +15,8 @@
     { "src": "/admin/(.*)", "dest": "/04_Frontend_Admin/$1" },
     { "src": "/merchant", "dest": "/05_Frontend_Merchant/index.html" },
     { "src": "/merchant/(.*)", "dest": "/05_Frontend_Merchant/$1" },
+    { "src": "/demo", "dest": "/demo/index.html" },
+    { "src": "/demo/(.*)", "dest": "/demo/$1" },
     { "src": "/(.*)", "dest": "/03_Frontend_User/$1" }
   ]
 }
