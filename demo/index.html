@@ -132,7 +132,6 @@
         <div class="form-group">
             <label>选择英雄</label>
             <select id="input-hero" onchange="updatePreview()">
-                <!-- 完整30个英雄列表 -->
                 <option value="崔三娘.webp">崔三娘</option>
                 <option value="甘璇.webp">甘璇</option>
                 <option value="顾清寒.webp">顾清寒</option>
@@ -216,11 +215,11 @@
         <div class="flip-container" id="card-flip" onclick="toggleFlip()">
             <div class="flip-inner">
                 <div class="card-face card-front" id="card-dom">
-                    <!-- 路径已修复，去掉了前缀 /demo/ -->
-                    <img src="./bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
-                    <img src="./heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
-                    <img src="./mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
-                    <img src="./logo.webp" id="logo-img" crossorigin="anonymous">
+                    <!-- 核心修改：全部改成 /demo/ 开头的绝对路径 -->
+                    <img src="/demo/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
+                    <img src="/demo/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
+                    <img src="/demo/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
+                    <img src="/demo/logo.webp" id="logo-img" crossorigin="anonymous">
 
                     <div class="text-layer">
                         <div class="tag">选手 / PLAYER</div>
@@ -240,7 +239,7 @@
                 </div>
 
                 <div class="card-face card-back" id="back-panel">
-                    <img src="./bg2.webp" class="layer" crossorigin="anonymous">
+                    <img src="/demo/bg2.webp" class="layer" crossorigin="anonymous">
                 </div>
             </div>
         </div>
@@ -256,11 +255,10 @@
         'date':   { label: '注册时间 / REG.DATE', inputId: 'val-date',   chkId: 'chk-date' }
     };
 
-    let generatedDataUrl = ''; // 存储生成的图片数据
+    let generatedDataUrl = ''; 
 
     function toggleFlip() { document.getElementById('card-flip').classList.toggle('flipped'); }
 
-    // 初始化尺寸适配
     function updateScale() {
         const isMobile = window.innerWidth <= 1400;
         const container = document.getElementById('card-flip');
@@ -277,7 +275,6 @@
     window.addEventListener('resize', updateScale);
     updateScale();
 
-    // 渲染逻辑
     function handleCheckboxChange(type) {
         const checkedBoxes = document.querySelectorAll('.data-chk:checked');
         if (checkedBoxes.length > 2) {
@@ -300,8 +297,10 @@
         const heroFile = document.getElementById('input-hero').value;
         const heroImg = document.getElementById('hero-img');
         heroImg.style.opacity = 0.5;
-        // 路径已修复
-        heroImg.src = `./heroes/${encodeURIComponent(heroFile)}`;
+        
+        // 核心修改：JS 动态加载图片也改成绝对路径
+        heroImg.src = `/demo/heroes/${encodeURIComponent(heroFile)}`;
+        
         setTimeout(() => { heroImg.style.opacity = 1; }, 100);
 
         const checkedBoxes = document.querySelectorAll('.data-chk:checked');
@@ -323,14 +322,12 @@
         });
     }
 
-    // 生成纯前端截图
     async function generateDemoImage() {
         const btn = document.getElementById('btnSubmit');
         btn.disabled = true;
         document.getElementById('loading-overlay').style.display = 'flex';
 
         try {
-            // 强制翻回正面并去掉缩放以生成大图
             document.getElementById('card-flip').classList.remove('flipped');
             await new Promise(r => setTimeout(r, 900));
 
@@ -347,19 +344,14 @@
             const originalRadius = area.style.borderRadius;
             area.style.borderRadius = '0';
 
-            // 注意：由于是 file:// 协议直接打开，浏览器可能因为跨域限制导致截图失败。
-            // 这里采用了 useCORS: true，如果仍然失败，建议用户用 Live Server 打开
             const canvas = await html2canvas(area, { scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#000000' });
             
-            // 恢复原样
             area.style.borderRadius = originalRadius;
             flipContainer.style.transform = originalTransform;
             flipContainer.style.marginBottom = originalMarginBottom;
             flipContainer.style.marginRight = originalMarginRight;
 
             generatedDataUrl = canvas.toDataURL('image/png');
-            
-            // 展示在弹窗中
             document.getElementById('result-image').src = generatedDataUrl;
             document.getElementById('result-modal').style.display = 'flex';
 
