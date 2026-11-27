@@ -215,11 +215,11 @@
         <div class="flip-container" id="card-flip" onclick="toggleFlip()">
             <div class="flip-inner">
                 <div class="card-face card-front" id="card-dom">
-                    <!-- 核心修改：全部改成 /demo/ 开头的绝对路径 -->
-                    <img src="/demo/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
-                    <img src="/demo/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
-                    <img src="/demo/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
-                    <img src="/demo/logo.webp" id="logo-img" crossorigin="anonymous">
+                    <!-- 核心修改：全部改用 /assets/ 指向 02_Assets/img_web -->
+                    <img src="/assets/bg.webp" class="layer" id="bg-img" crossorigin="anonymous">
+                    <img src="/assets/heroes/崔三娘.webp" class="layer" id="hero-img" crossorigin="anonymous">
+                    <img src="/assets/mark.webp" class="layer" id="mask-img" crossorigin="anonymous">
+                    <img src="/assets/logo.webp" id="logo-img" crossorigin="anonymous">
 
                     <div class="text-layer">
                         <div class="tag">选手 / PLAYER</div>
@@ -239,7 +239,7 @@
                 </div>
 
                 <div class="card-face card-back" id="back-panel">
-                    <img src="/demo/bg2.webp" class="layer" crossorigin="anonymous">
+                    <img src="/assets/bg2.webp" class="layer" crossorigin="anonymous">
                 </div>
             </div>
         </div>
@@ -298,8 +298,8 @@
         const heroImg = document.getElementById('hero-img');
         heroImg.style.opacity = 0.5;
         
-        // 核心修改：JS 动态加载图片也改成绝对路径
-        heroImg.src = `/demo/heroes/${encodeURIComponent(heroFile)}`;
+        // 核心修改：JS 动态加载英雄图片也改用 /assets/
+        heroImg.src = `/assets/heroes/${encodeURIComponent(heroFile)}`;
         
         setTimeout(() => { heroImg.style.opacity = 1; }, 100);
 
