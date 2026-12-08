@@ -1,4 +1,4 @@
-# 🎮 Naraka-Card-Forge (或你选的名字)
+# 🎮 Naraka-Card-Forge
 
 > 为社区电竞比赛量身定制的实体纪念卡（NFC卡）申领与生产闭环系统。
 
